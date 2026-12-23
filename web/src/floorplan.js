@@ -8,12 +8,12 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // World-to-SVG projection (1m = 18px, padding = 18px)
-const SCALE = 18;
+const SCALE = 17;
 const PAD = 18;
 const MIN_X = -3.2;
 const MAX_X = 10.3;
 const MIN_Y = 0.0;
-const MAX_Y = 23.2;
+const MAX_Y = 25.8;
 
 const VIEW_W = Math.round((MAX_X - MIN_X) * SCALE + PAD * 2); // 279
 const VIEW_H = Math.round((MAX_Y - MIN_Y) * SCALE + PAD * 2); // 454
@@ -91,30 +91,30 @@ export function createFloorplan({ container, onTeleport, onJumpSpot }) {
   // 1) Floor footprints
   const floorGroup = svgEl('g', { class: 'fp-floors' }, svg);
   // Main open office + South Bay
-  rectWorld(floorGroup, 0.0, 5.4, 10.2, 23.0, { fill: '#f6f7fa', stroke: '#252832', 'stroke-width': 1.8 });
+  rectWorld(floorGroup, 0.0, 5.4, 10.2, 25.6, { fill: '#f6f7fa', stroke: '#252832', 'stroke-width': 1.8 });
   rectWorld(floorGroup, 2.2, 0.0, 10.2, 5.5, { fill: '#f6f7fa', stroke: '#252832', 'stroke-width': 1.8 });
   // Seamless floor join
   rectWorld(floorGroup, 2.25, 5.2, 10.15, 5.7, { fill: '#f6f7fa' });
   // Lobby peek (West entrance)
   rectWorld(floorGroup, -1.8, 5.2, 0.0, 7.1, { fill: '#eef1f6', stroke: '#252832', 'stroke-width': 1.6 });
   // North pantry alcove
-  rectWorld(floorGroup, -0.9, 17.5, 0.0, 19.6, { fill: '#efe9e1', stroke: '#252832', 'stroke-width': 1.5 });
+  rectWorld(floorGroup, -0.9, 20.0, 0.0, 22.2, { fill: '#efe9e1', stroke: '#252832', 'stroke-width': 1.5 });
   // Wuhan Conference Room
-  rectWorld(floorGroup, -3.1, 19.6, 0.0, 23.0, { fill: '#f0f4f8', stroke: '#252832', 'stroke-width': 1.8 });
+  rectWorld(floorGroup, -3.1, 22.2, 0.0, 25.6, { fill: '#f0f4f8', stroke: '#252832', 'stroke-width': 1.8 });
   // NE Glass Private Office
-  rectWorld(floorGroup, 6.4, 20.0, 8.2, 23.0, { fill: '#edf4f7', stroke: '#4d7a8a', 'stroke-width': 1.4, 'stroke-dasharray': '4 2' });
+  rectWorld(floorGroup, 6.4, 22.6, 8.2, 25.6, { fill: '#edf4f7', stroke: '#4d7a8a', 'stroke-width': 1.4, 'stroke-dasharray': '4 2' });
   // Grid overlay clipped to main office
-  rectWorld(floorGroup, 0.05, 5.45, 10.15, 22.95, { fill: 'url(#fp-grid)', 'pointer-events': 'none' });
+  rectWorld(floorGroup, 0.05, 5.45, 10.15, 25.55, { fill: 'url(#fp-grid)', 'pointer-events': 'none' });
   rectWorld(floorGroup, 2.25, 0.05, 10.15, 5.45, { fill: 'url(#fp-grid)', 'pointer-events': 'none' });
 
   // 2) Exterior Curtain Wall Windows (Blue architectural double-line)
   const winGroup = svgEl('g', { class: 'fp-windows' }, svg);
   // East full-length windows
-  lineWorld(winGroup, 10.2, 0.0, 10.2, 23.0, { stroke: '#3b82c4', 'stroke-width': 3.5 });
+  lineWorld(winGroup, 10.2, 0.0, 10.2, 25.6, { stroke: '#3b82c4', 'stroke-width': 3.5 });
   // South windows
   lineWorld(winGroup, 2.2, 0.0, 10.2, 0.0, { stroke: '#3b82c4', 'stroke-width': 3.5 });
   // North windows
-  lineWorld(winGroup, -3.1, 23.0, 10.2, 23.0, { stroke: '#3b82c4', 'stroke-width': 3.5 });
+  lineWorld(winGroup, -3.1, 25.6, 10.2, 25.6, { stroke: '#3b82c4', 'stroke-width': 3.5 });
 
   // 3) Doors & Glass Partitions
   const doorGroup = svgEl('g', {}, svg);
@@ -122,16 +122,16 @@ export function createFloorplan({ container, onTeleport, onJumpSpot }) {
   rectWorld(doorGroup, 2.08, 0.28, 2.34, 1.32, { fill: '#5b362e', stroke: '#d94b3d', 'stroke-width': 1.4 });
   // Entrance Glass Double Door (X=0.0, Y=5.4..7.0)
   lineWorld(doorGroup, 0.0, 5.45, 0.0, 6.95, { stroke: '#2d9d6f', 'stroke-width': 3.2 });
-  // West Mid Glass Door (X=0.0, Y=16.0..17.5)
-  lineWorld(doorGroup, 0.0, 16.05, 0.0, 17.45, { stroke: '#4d7a8a', 'stroke-width': 2.6 });
-  // Wuhan Conference Room Glass Wall (X=0.0, Y=19.65..22.95)
-  lineWorld(doorGroup, 0.0, 19.65, 0.0, 22.95, { stroke: '#d64a48', 'stroke-width': 2.6, 'stroke-dasharray': '5 2' });
+  // West Mid Glass Door (X=0.0, Y=16.8..18.4)
+  lineWorld(doorGroup, 0.0, 16.85, 0.0, 18.35, { stroke: '#4d7a8a', 'stroke-width': 2.6 });
+  // Wuhan Conference Room Glass Wall (X=0.0, Y=22.25..25.55)
+  lineWorld(doorGroup, 0.0, 22.25, 0.0, 25.55, { stroke: '#d64a48', 'stroke-width': 2.6, 'stroke-dasharray': '5 2' });
 
   // 4) West Wall Highlights (HONOR, Wood Panel, Infographic)
   const wallMarks = svgEl('g', {}, svg);
   rectWorld(wallMarks, -0.15, 7.1, 0.12, 10.5, { fill: '#2d66be', rx: 1 });
-  rectWorld(wallMarks, -0.15, 10.6, 0.12, 13.4, { fill: '#9f8872', rx: 1 });
-  rectWorld(wallMarks, -0.15, 13.5, 0.12, 15.9, { fill: '#4fa86c', rx: 1 });
+  rectWorld(wallMarks, -0.15, 10.6, 0.12, 13.8, { fill: '#9f8872', rx: 1 });
+  rectWorld(wallMarks, -0.15, 13.9, 0.12, 16.7, { fill: '#4fa86c', rx: 1 });
 
   // 5) Pantry & South Bay Furniture
   const furnGroup = svgEl('g', {}, svg);
@@ -141,7 +141,7 @@ export function createFloorplan({ container, onTeleport, onJumpSpot }) {
   rectWorld(furnGroup, 2.25, 2.68, 2.70, 3.04, { fill: '#ffffff', stroke: '#252832', 'stroke-width': 0.9 });
   rectWorld(furnGroup, 2.25, 3.12, 2.90, 5.32, { fill: '#b8a490', stroke: '#252832', 'stroke-width': 1 });
   // Alcove counter
-  rectWorld(furnGroup, -0.85, 17.6, -0.15, 19.5, { fill: '#b8a490', stroke: '#252832', 'stroke-width': 0.9 });
+  rectWorld(furnGroup, -0.85, 20.1, -0.15, 22.1, { fill: '#b8a490', stroke: '#252832', 'stroke-width': 0.9 });
 
   // 4 Sill monitors & Reclining colleague
   for (let i = 0; i < 4; i++) {
@@ -159,8 +159,8 @@ export function createFloorplan({ container, onTeleport, onJumpSpot }) {
   // Tall plant
   svgEl('circle', { cx: wx(9.55), cy: wy(5.75), r: 5.5, fill: '#4e9b47', stroke: '#252832', 'stroke-width': 1 }, furnGroup);
 
-  // 6) Main 5 Rows × 5 Desks/Side (= 50 Seats!) + White Plant Cabinets
-  const rowYs = [7.6, 10.2, 12.8, 15.4, 18.0];
+  // 6) Main 6 Rows × 5 Desks/Side (= 60 Seats!) + White Plant Cabinets
+  const rowYs = [7.6, 10.2, 12.8, 15.4, 18.0, 20.6];
   const deskXs = [3.50, 4.80, 6.10, 7.40, 8.70];
 
   rowYs.forEach((ry, rIdx) => {
@@ -198,19 +198,25 @@ export function createFloorplan({ container, onTeleport, onJumpSpot }) {
     });
   });
 
-  // 7) North End: 聘也科技 2x2 Desks, Wuhan Conference Table, NE Glass Office, Corner TV
-  rectWorld(furnGroup, 2.62, 20.44, 5.18, 21.76, { fill: '#ffffff', stroke: '#252832', 'stroke-width': 1.1 });
-  lineWorld(furnGroup, 2.65, 21.1, 5.15, 21.1, { stroke: '#6fa9a4', 'stroke-width': 1.6 });
-  for (const dx of [3.28, 4.52]) {
-    svgEl('circle', { cx: wx(dx), cy: wy(20.15), r: 3.1, fill: '#646b78' }, furnGroup);
-    svgEl('circle', { cx: wx(dx), cy: wy(22.05), r: 3.1, fill: '#646b78' }, furnGroup);
+  // 7) North End: 聘也科技 TWO Vertical (N-S) 3x2 Desk Banks, Wuhan Table, NE Glass Office, Corner TV
+  for (const bx of [1.80, 4.70]) {
+    rectWorld(furnGroup, bx - 0.66, 22.25, bx + 0.66, 25.25, { fill: '#ffffff', stroke: '#252832', 'stroke-width': 1.15, rx: 1 });
+    lineWorld(furnGroup, bx, 22.28, bx, 25.22, { stroke: '#6fa9a4', 'stroke-width': 1.8 });
+    // Horizontal slot dividers (3 seats per side!)
+    for (const sy of [23.25, 24.25]) {
+      lineWorld(furnGroup, bx - 0.65, sy, bx + 0.65, sy, { stroke: '#d6dce6', 'stroke-width': 0.9 });
+    }
+    for (const dy of [22.75, 23.75, 24.75]) {
+      svgEl('circle', { cx: wx(bx - 0.92), cy: wy(dy), r: 3.0, fill: '#646b78' }, furnGroup);
+      svgEl('circle', { cx: wx(bx + 0.92), cy: wy(dy), r: 3.0, fill: '#646b78' }, furnGroup);
+    }
   }
   // Wuhan table
-  rectWorld(furnGroup, -2.22, 20.32, -1.08, 22.48, { fill: '#686e7a', stroke: '#252832', 'stroke-width': 1, rx: 3 });
+  rectWorld(furnGroup, -2.22, 22.92, -1.08, 25.08, { fill: '#686e7a', stroke: '#252832', 'stroke-width': 1, rx: 3 });
   // NE Office desk
-  rectWorld(furnGroup, 6.70, 21.28, 7.90, 21.92, { fill: '#ffffff', stroke: '#252832', 'stroke-width': 1 });
+  rectWorld(furnGroup, 6.70, 23.88, 7.90, 24.52, { fill: '#ffffff', stroke: '#252832', 'stroke-width': 1 });
   // Corner TV
-  rectWorld(furnGroup, 8.50, 22.15, 9.98, 22.40, { fill: '#252832', rx: 1 });
+  rectWorld(furnGroup, 8.50, 24.75, 9.98, 25.00, { fill: '#252832', rx: 1 });
 
   // 8) Clickable Room / Zone Labels
   const labelGroup = svgEl('g', { class: 'fp-labels' }, svg);
@@ -218,10 +224,10 @@ export function createFloorplan({ container, onTeleport, onJumpSpot }) {
     { spot: 'hangbaole', x: 3.6, y: 1.0, text: '🚩夯爆了门', color: '#c43b2e' },
     { spot: 'pantry', x: 3.7, y: 4.1, text: '☕茶水间', color: '#7a5a3a' },
     { spot: 'honor', x: 1.15, y: 8.8, text: '🏆HONOR', color: '#2458a8' },
-    { spot: 'corridor', x: 1.15, y: 14.5, text: '🪴绿萝长廊', color: '#2e7d32' },
+    { spot: 'corridor', x: 1.15, y: 15.2, text: '🪴绿萝长廊', color: '#2e7d32' },
     { spot: 'mydesk', x: 8.65, y: 8.85, text: '★我的工位', color: '#d94b3d' },
-    { spot: 'wuhan', x: -1.55, y: 21.4, text: '武汉会议室', color: '#b53b39' },
-    { spot: 'tvcorner', x: 9.2, y: 21.2, text: '📺TV区', color: '#252832' },
+    { spot: 'wuhan', x: -1.55, y: 24.0, text: '武汉会议室', color: '#b53b39' },
+    { spot: 'tvcorner', x: 9.2, y: 23.8, text: '📺TV区', color: '#252832' },
   ];
 
   for (const z of zones) {
@@ -275,7 +281,7 @@ export function createFloorplan({ container, onTeleport, onJumpSpot }) {
     const sy = ((e.clientY - rect.top) / rect.height) * VIEW_H;
     const bx = MIN_X + (sx - PAD) / SCALE;
     const by = MAX_Y - (sy - PAD) / SCALE;
-    if (bx >= -3.1 && bx <= 10.2 && by >= 0.0 && by <= 23.0 && onTeleport) {
+    if (bx >= -3.1 && bx <= 10.2 && by >= 0.0 && by <= 25.6 && onTeleport) {
       onTeleport(bx, by);
     }
   });

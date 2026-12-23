@@ -45,7 +45,7 @@ const orthoCam = new THREE.OrthographicCamera(
   -80,
   160
 );
-orthoCam.position.copy(B2T(24.5, -7.5, 19.5));
+orthoCam.position.copy(B2T(26.8, -7.8, 21.5));
 
 // First-Person Walk-In Perspective Camera
 const walkCam = new THREE.PerspectiveCamera(62, aspect, 0.08, 120);
@@ -58,7 +58,7 @@ let mode = 'iso'; // 'iso' | 'walk'
 const orbit = new OrbitControls(orthoCam, canvas);
 orbit.enableDamping = true;
 orbit.dampingFactor = 0.08;
-orbit.target.copy(B2T(3.8, 11.2, 0.7));
+orbit.target.copy(B2T(4.2, 12.6, 0.7));
 orbit.minZoom = 0.45;
 orbit.maxZoom = 4.6;
 orbit.maxPolarAngle = Math.PI * 0.485;
@@ -305,9 +305,9 @@ const SPOTS = {
   overview: {
     label: '全景微缩',
     preferredMode: 'iso',
-    isoPos: B2T(25.5, -7.8, 20.2),
-    isoTarget: B2T(4.2, 11.2, 0.7),
-    isoZoom: 1.0,
+    isoPos: B2T(26.8, -7.8, 21.5),
+    isoTarget: B2T(4.2, 12.6, 0.7),
+    isoZoom: 0.94,
     walkPos: B2T(1.3, 6.8, 1.58),
     walkLook: B2T(1.8, 16.0, 1.45),
   },
@@ -363,23 +363,23 @@ const SPOTS = {
   },
   wuhan: {
     label: '🏢 武汉会议室',
-    pinPos: B2T(-1.4, 21.3, 2.6),
+    pinPos: B2T(-1.4, 23.9, 2.6),
     preferredMode: 'walk',
-    isoPos: B2T(12.5, 11.0, 11.5),
-    isoTarget: B2T(0.8, 21.0, 1.0),
+    isoPos: B2T(12.5, 13.6, 11.5),
+    isoTarget: B2T(0.8, 23.6, 1.0),
     isoZoom: 2.1,
-    walkPos: B2T(1.4, 18.8, 1.58),
-    walkLook: B2T(-0.6, 21.5, 1.45),
+    walkPos: B2T(1.4, 21.4, 1.58),
+    walkLook: B2T(-0.6, 24.1, 1.45),
   },
   tvcorner: {
     label: '📺 东北角 TV',
-    pinPos: B2T(9.25, 22.0, 2.2),
+    pinPos: B2T(9.25, 24.6, 2.2),
     preferredMode: 'walk',
-    isoPos: B2T(18.5, 12.0, 10.5),
-    isoTarget: B2T(8.2, 21.2, 1.1),
+    isoPos: B2T(18.5, 14.6, 10.5),
+    isoTarget: B2T(8.2, 23.8, 1.1),
     isoZoom: 2.2,
-    walkPos: B2T(6.6, 19.3, 1.58),
-    walkLook: B2T(9.25, 22.2, 1.38),
+    walkPos: B2T(6.6, 21.9, 1.58),
+    walkLook: B2T(9.25, 24.8, 1.38),
   },
 };
 
@@ -516,11 +516,11 @@ window.addEventListener('keyup', (e) => {
 function clampWalkPosition(pos) {
   // Keep user cleanly inside the office interior boundaries!
   // Blender Y = -pos.z, Blender X = pos.x
-  const by = THREE.MathUtils.clamp(-pos.z, 0.55, 22.45);
+  const by = THREE.MathUtils.clamp(-pos.z, 0.55, 25.05);
   let minBx = 0.35;
   if (by < 5.3) {
     minBx = 2.95; // Pantry counter boundary in South Bay
-  } else if (by > 19.7) {
+  } else if (by > 22.3) {
     minBx = -2.65; // Can step right into Wuhan Conference Room!
   }
   const bx = THREE.MathUtils.clamp(pos.x, minBx, 9.75);
