@@ -1015,10 +1015,6 @@ def build_main_workstations():
                     build_character(f"Char_R{r_idx+1}_{side}{s_idx}", dx, chair_y, rot_z=chair_rot,
                                     shirt_mat=sh, hair_mat=hr, seated=True, holding_phone=ph)
 
-    # Two walking colleagues in the West Corridor (Pink & Black puffer jackets, Video 1 00:16-00:19!)
-    build_character("Char_WalkPink", 0.95, 11.4, rot_z=0.12, shirt_mat=M["shirt_pink"], hair_mat=M["hair_dark"], seated=False)
-    build_character("Char_WalkBlack", 1.52, 12.0, rot_z=-0.10, shirt_mat=M["shirt_black"], hair_mat=M["hair_dark"], seated=False)
-
 
 def build_user_desk(dx, ry, chair_y):
     """
