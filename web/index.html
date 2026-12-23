@@ -30,6 +30,9 @@
 
       <!-- Top-Right Layer Toggles -->
       <aside class="hud-top-right">
+        <button id="btn-toggle-map" class="chip active" title="开关 2D 平面图 (快捷键 M)">
+          🗺 平面图
+        </button>
         <button id="btn-toggle-outlines" class="chip active" title="开关日系手绘描边">
           ✎ 描边
         </button>
@@ -46,6 +49,27 @@
           ↺ 重置
         </button>
       </aside>
+
+      <!-- Interactive 2D Architectural Floorplan Panel -->
+      <section id="floorplan-panel" class="floorplan-panel" aria-label="办公室 2D 平面图">
+        <div class="fp-header">
+          <div>
+            <div class="fp-title">🗺 办公室平面图</div>
+            <div class="fp-sub">主区 5排×5位双面(50座) · 点图瞬移</div>
+          </div>
+          <div class="fp-actions">
+            <button id="btn-fp-expand" class="fp-icon-btn" title="放大 / 缩小平面图">⤢</button>
+            <button id="btn-fp-close" class="fp-icon-btn" title="收起平面图">✕</button>
+          </div>
+        </div>
+        <div id="floorplan-body" class="fp-body"></div>
+        <div class="fp-legend">
+          <span><i class="dot dot-desk"></i>工位(5/排)</span>
+          <span><i class="dot dot-me"></i>我的工位</span>
+          <span><i class="dot dot-plant"></i>绿萝矮柜</span>
+          <span><i class="dot dot-cam"></i>当前位置</span>
+        </div>
+      </section>
 
       <!-- Walk-in Controls Helper -->
       <div id="walk-hint" class="walk-hint hidden">

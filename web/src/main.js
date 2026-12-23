@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { createFloorplan } from './floorplan.js';
 
 /**
  * Coordinate note (glTF Y-up export from Blender Z-up):
@@ -304,9 +305,9 @@ const SPOTS = {
   overview: {
     label: '全景微缩',
     preferredMode: 'iso',
-    isoPos: B2T(24.5, -7.5, 19.5),
-    isoTarget: B2T(3.8, 11.2, 0.7),
-    isoZoom: 1.05,
+    isoPos: B2T(25.5, -7.8, 20.2),
+    isoTarget: B2T(4.2, 11.2, 0.7),
+    isoZoom: 1.0,
     walkPos: B2T(1.3, 6.8, 1.58),
     walkLook: B2T(1.8, 16.0, 1.45),
   },
@@ -342,13 +343,13 @@ const SPOTS = {
   },
   mydesk: {
     label: '💻 我的工位',
-    pinPos: B2T(7.65, 9.9, 1.65),
+    pinPos: B2T(8.70, 9.9, 1.65),
     preferredMode: 'walk',
-    isoPos: B2T(16.5, 2.0, 9.0),
-    isoTarget: B2T(7.65, 9.8, 0.9),
+    isoPos: B2T(17.5, 2.0, 9.0),
+    isoTarget: B2T(8.70, 9.8, 0.9),
     isoZoom: 3.1,
-    walkPos: B2T(7.35, 8.78, 1.54),
-    walkLook: B2T(7.72, 9.95, 0.92),
+    walkPos: B2T(8.40, 8.78, 1.54),
+    walkLook: B2T(8.75, 9.95, 0.92),
   },
   corridor: {
     label: '🪴 绿萝矮柜长廊',
@@ -372,13 +373,13 @@ const SPOTS = {
   },
   tvcorner: {
     label: '📺 东北角 TV',
-    pinPos: B2T(8.5, 22.0, 2.2),
+    pinPos: B2T(9.25, 22.0, 2.2),
     preferredMode: 'walk',
-    isoPos: B2T(17.5, 12.0, 10.5),
-    isoTarget: B2T(7.4, 21.2, 1.1),
+    isoPos: B2T(18.5, 12.0, 10.5),
+    isoTarget: B2T(8.2, 21.2, 1.1),
     isoZoom: 2.2,
-    walkPos: B2T(6.0, 19.3, 1.58),
-    walkLook: B2T(8.5, 22.2, 1.38),
+    walkPos: B2T(6.6, 19.3, 1.58),
+    walkLook: B2T(9.25, 22.2, 1.38),
   },
 };
 
@@ -522,7 +523,7 @@ function clampWalkPosition(pos) {
   } else if (by > 19.7) {
     minBx = -2.65; // Can step right into Wuhan Conference Room!
   }
-  const bx = THREE.MathUtils.clamp(pos.x, minBx, 8.95);
+  const bx = THREE.MathUtils.clamp(pos.x, minBx, 9.75);
   return new THREE.Vector3(bx, EYE_HEIGHT, -by);
 }
 
@@ -607,6 +608,82 @@ document.getElementById('btn-toggle-pins').addEventListener('click', () => {
   applyLayerVisibility();
 });
 document.getElementById('btn-reset').addEventListener('click', () => jumpToSpot('overview', false));
+
+// Interactive 2D Floorplan setup
+const fpPanel = document.getElementById('floorplan-panel');
+const btnToggleMap = document.getElementById('btn-toggle-map');
+const btnFpExpand = document.getElementById('btn-fp-expand');
+const btnFpClose = document.getElementById('btn-fp-close');
+let showFloorplan = true;
+
+function syncFloorplanUI() {
+  fpPanel.classList.toggle('hidden', !showFloorplan);
+  btnToggleMap.classList.toggle('active', showFloorplan);
+}
+
+btnToggleMap.addEventListener('click', () => {
+  showFloorplan = !showFloorplan;
+  syncFloorplanUI();
+});
+btnFpClose.addEventListener('click', () => {
+  showFloorplan = false;
+  fpPanel.classList.remove('expanded');
+  syncFloorplanUI();
+});
+btnFpExpand.addEventListener('click', () => {
+  const expanded = fpPanel.classList.toggle('expanded');
+  btnFpExpand.textContent = expanded ? '⤡' : '⤢';
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    showFloorplan = !showFloorplan;
+    syncFloorplanUI();
+  }
+});
+
+const floorplan = createFloorplan({
+  container: document.getElementById('floorplan-body'),
+  onJumpSpot: (spotKey) => {
+    if (fpPanel.classList.contains('expanded')) {
+      fpPanel.classList.remove('expanded');
+      btnFpExpand.textContent = '⤢';
+    }
+    jumpToSpot(spotKey, false);
+  },
+  onTeleport: (bx, by) => {
+    if (fpPanel.classList.contains('expanded')) {
+      fpPanel.classList.remove('expanded');
+      btnFpExpand.textContent = '⤢';
+    }
+    if (mode === 'walk') {
+      const target = clampWalkPosition(B2T(bx, by, EYE_HEIGHT));
+      startTween({
+        type: 'walk',
+        fromPos: walkCam.position.clone(),
+        toPos: target,
+        fromYaw: walkYaw,
+        toYaw: walkYaw,
+        fromPitch: walkPitch,
+        toPitch: -0.05,
+        duration: 480,
+      });
+    } else {
+      const target = B2T(bx, by, 0.8);
+      const offset = orthoCam.position.clone().sub(orbit.target);
+      startTween({
+        type: 'iso',
+        fromPos: orthoCam.position.clone(),
+        toPos: target.clone().add(offset),
+        fromTarget: orbit.target.clone(),
+        toTarget: target,
+        fromZoom: orthoCam.zoom,
+        toZoom: Math.max(orthoCam.zoom, 1.85),
+        duration: 520,
+      });
+    }
+  },
+});
 
 document.querySelectorAll('.spot-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -719,6 +796,21 @@ function animate() {
       pin.el.style.display = onScreen ? 'block' : 'none';
       pin.el.style.left = `${sx}px`;
       pin.el.style.top = `${sy}px`;
+    }
+  }
+
+  // 5) Sync 2D Floorplan live camera marker!
+  if (showFloorplan) {
+    if (mode === 'walk') {
+      const bx = walkCam.position.x;
+      const by = -walkCam.position.z;
+      const dirX = -Math.sin(walkYaw);
+      const dirY = Math.cos(walkYaw);
+      floorplan.updateMarker(bx, by, dirX, dirY, true);
+    } else {
+      const bx = orbit.target.x;
+      const by = -orbit.target.z;
+      floorplan.updateMarker(bx, by, 0, 1, false);
     }
   }
 

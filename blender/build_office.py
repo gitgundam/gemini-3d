@@ -388,12 +388,12 @@ CUTAWAY_H = 0.68  # Crisp low cutaway sill on foreground East/South walls for Di
 
 
 def build_architecture():
-    # --- A. Diorama Plinth Base Slab (Clean L-shaped footprint matching the real office!) ---
-    # South Bay plinth: X[2.0, 9.7], Y[-0.3, 5.4]
-    make_box("Plinth_SouthBay", 5.85, 2.55, -0.24, 7.7, 5.7, 0.46, M["plinth_top"], "ArchitectureGroup",
+    # --- A. Diorama Plinth Base Slab (Clean L-shaped footprint matching the real office, X_EAST=10.2!) ---
+    # South Bay plinth: X[2.0, 10.5], Y[-0.3, 5.4]
+    make_box("Plinth_SouthBay", 6.25, 2.55, -0.24, 8.5, 5.7, 0.46, M["plinth_top"], "ArchitectureGroup",
              face_mats={"+X": M["plinth_edge"], "-X": M["plinth_edge"], "+Y": M["plinth_edge"], "-Y": M["plinth_edge"]})
-    # Main Open Office plinth: X[-0.2, 9.7], Y[5.2, 23.3]
-    make_box("Plinth_Main", 4.75, 14.25, -0.24, 9.9, 18.1, 0.46, M["plinth_top"], "ArchitectureGroup",
+    # Main Open Office plinth: X[-0.2, 10.5], Y[5.2, 23.3]
+    make_box("Plinth_Main", 5.15, 14.25, -0.24, 10.7, 18.1, 0.46, M["plinth_top"], "ArchitectureGroup",
              face_mats={"+X": M["plinth_edge"], "-X": M["plinth_edge"], "+Y": M["plinth_edge"], "-Y": M["plinth_edge"]})
     # Lobby vestibule plinth: X[-2.0, 0.0], Y[5.0, 7.3]
     make_box("Plinth_Lobby", -1.0, 6.15, -0.24, 2.0, 2.3, 0.46, M["plinth_top"], "ArchitectureGroup",
@@ -403,8 +403,8 @@ def build_architecture():
              face_mats={"+X": M["plinth_edge"], "-X": M["plinth_edge"], "+Y": M["plinth_edge"], "-Y": M["plinth_edge"]})
 
     # Polished Grey Marble Floor Tiles (uv_scale = 1.6m for 2x2 tiles -> 0.8m tile size!)
-    make_box("Floor_SouthBay", 5.8, 2.7, -0.01, 7.2, 5.4, 0.02, M["floor_marble"], "ArchitectureGroup", uv_scale=1.6)
-    make_box("Floor_MainOpen", 4.7, 14.2, -0.01, 9.4, 17.6, 0.02, M["floor_marble"], "ArchitectureGroup", uv_scale=1.6)
+    make_box("Floor_SouthBay", 6.2, 2.7, -0.01, 8.0, 5.4, 0.02, M["floor_marble"], "ArchitectureGroup", uv_scale=1.6)
+    make_box("Floor_MainOpen", 5.1, 14.2, -0.01, 10.2, 17.6, 0.02, M["floor_marble"], "ArchitectureGroup", uv_scale=1.6)
     make_box("Floor_LobbyPeek", -0.9, 6.2, -0.01, 1.8, 2.0, 0.02, M["floor_marble"], "ArchitectureGroup", uv_scale=1.6)
     make_box("Floor_Alcove", -0.45, 18.5, -0.01, 0.9, 2.2, 0.02, M["floor_marble"], "ArchitectureGroup", uv_scale=1.6)
     make_box("Floor_WuhanRoom", -1.55, 21.3, -0.01, 3.1, 3.4, 0.02, M["floor_marble"], "ArchitectureGroup", uv_scale=1.6)
@@ -504,9 +504,9 @@ def build_architecture():
         build_office_chair(f"Wuhan_ChairW_{cy:.1f}", -2.42, cy, rot_z=-math.pi * 0.5, group="WorkstationsGroup")
         build_office_chair(f"Wuhan_ChairE_{cy:.1f}", -0.88, cy, rot_z=math.pi * 0.5, group="WorkstationsGroup")
 
-    # --- D. North Wall (Y = 23.0, X in [0.0, 9.4]) — Always Visible in Isometric View! ---
+    # --- D. North Wall (Y = 23.0, X in [0.0, 10.2]) — Always Visible in Isometric View! ---
     # Structural white columns + tall city windows + vertical blinds!
-    north_cols = [0.0, 1.8, 3.6, 5.4, 6.2, 7.8, 9.4]
+    north_cols = [0.0, 1.8, 3.6, 5.4, 6.4, 8.3, 10.2]
     for i, cx in enumerate(north_cols):
         make_box(f"North_Col_{i}", cx, 23.0, WALL_H * 0.5, 0.24, 0.24, WALL_H, M["wall_plaster"], "ArchitectureGroup", uv_scale=1.8)
     for i in range(len(north_cols) - 1):
@@ -524,56 +524,56 @@ def build_architecture():
             make_box(f"North_Blind_{i}", mx, 22.95, WALL_H - bh * 0.5, w - 0.06, 0.04, bh, M["blind_grey"], "ArchitectureGroup",
                      face_mats={"-Y": M["blind_grey"]})
 
-    # North-East Glass Private Office Partition (X in [5.9, 7.6], Y in [20.2, 22.8])
-    make_box("NE_Office_WestWall", 5.9, 21.4, WALL_H * 0.5, 0.16, 2.8, WALL_H, M["wall_plaster"], "ArchitectureGroup", uv_scale=1.8)
-    make_box("NE_Office_SouthGlass", 6.75, 20.0, 1.48, 1.70, 0.04, 2.96, M["glass_clear"], "ArchitectureGroup")
-    make_box("NE_Office_EastGlass", 7.60, 21.4, 1.48, 0.04, 2.80, 2.96, M["glass_clear"], "ArchitectureGroup")
-    for fx, fy in [(5.9, 20.0), (6.75, 20.0), (7.6, 20.0), (7.6, 21.4), (7.6, 22.8)]:
+    # North-East Glass Private Office Partition (X in [6.4, 8.2], Y in [20.2, 22.8])
+    make_box("NE_Office_WestWall", 6.4, 21.4, WALL_H * 0.5, 0.16, 2.8, WALL_H, M["wall_plaster"], "ArchitectureGroup", uv_scale=1.8)
+    make_box("NE_Office_SouthGlass", 7.30, 20.0, 1.48, 1.80, 0.04, 2.96, M["glass_clear"], "ArchitectureGroup")
+    make_box("NE_Office_EastGlass", 8.20, 21.4, 1.48, 0.04, 2.80, 2.96, M["glass_clear"], "ArchitectureGroup")
+    for fx, fy in [(6.4, 20.0), (7.30, 20.0), (8.2, 20.0), (8.2, 21.4), (8.2, 22.8)]:
         make_box(f"NE_Frame_{fx:.1f}_{fy:.1f}", fx, fy, 1.50, 0.06, 0.06, 3.00, M["charcoal"], "ArchitectureGroup")
-    make_box("NE_HeaderS", 6.75, 20.0, 3.02, 1.74, 0.08, 0.10, M["charcoal"], "ArchitectureGroup")
-    make_box("NE_HeaderE", 7.60, 21.4, 3.02, 0.08, 2.84, 0.10, M["charcoal"], "ArchitectureGroup")
+    make_box("NE_HeaderS", 7.30, 20.0, 3.02, 1.84, 0.08, 0.10, M["charcoal"], "ArchitectureGroup")
+    make_box("NE_HeaderE", 8.20, 21.4, 3.02, 0.08, 2.84, 0.10, M["charcoal"], "ArchitectureGroup")
     # Desk inside NE glass office
-    make_box("NE_Office_Desk", 6.75, 21.6, 0.73, 1.20, 0.65, 0.04, M["desk_top"], "WorkstationsGroup",
+    make_box("NE_Office_Desk", 7.30, 21.6, 0.73, 1.20, 0.65, 0.04, M["desk_top"], "WorkstationsGroup",
              face_mats={"+Z": M["desk_top"]})
-    make_box("NE_Office_LegL", 6.20, 21.6, 0.36, 0.05, 0.60, 0.72, M["white"], "WorkstationsGroup")
-    make_box("NE_Office_LegR", 7.30, 21.6, 0.36, 0.05, 0.60, 0.72, M["white"], "WorkstationsGroup")
-    build_office_chair("NE_Office_Chair", 6.75, 22.2, rot_z=0.0, group="WorkstationsGroup")
+    make_box("NE_Office_LegL", 6.75, 21.6, 0.36, 0.05, 0.60, 0.72, M["white"], "WorkstationsGroup")
+    make_box("NE_Office_LegR", 7.85, 21.6, 0.36, 0.05, 0.60, 0.72, M["white"], "WorkstationsGroup")
+    build_office_chair("NE_Office_Chair", 7.30, 22.2, rot_z=0.0, group="WorkstationsGroup")
 
     # Large Black Corner TV Screen + Lounge Chairs (North-East Window Corner, Video 1 00:38-00:39!)
-    make_box("CornerTV_Stand", 8.55, 22.25, 0.58, 0.10, 0.10, 1.16, M["charcoal"], "WorkstationsGroup")
-    make_box("CornerTV_Base", 8.55, 22.25, 0.03, 0.75, 0.42, 0.05, M["charcoal"], "WorkstationsGroup")
-    make_box("CornerTV_Body", 8.55, 22.22, 1.42, 1.48, 0.07, 0.88, M["charcoal"], "WorkstationsGroup",
+    make_box("CornerTV_Stand", 9.25, 22.25, 0.58, 0.10, 0.10, 1.16, M["charcoal"], "WorkstationsGroup")
+    make_box("CornerTV_Base", 9.25, 22.25, 0.03, 0.75, 0.42, 0.05, M["charcoal"], "WorkstationsGroup")
+    make_box("CornerTV_Body", 9.25, 22.22, 1.42, 1.48, 0.07, 0.88, M["charcoal"], "WorkstationsGroup",
              face_mats={"-Y": M["screen_tv"]})
-    build_office_chair("CornerTV_Chair1", 8.15, 20.75, rot_z=math.pi * 0.85, group="WorkstationsGroup")
-    build_office_chair("CornerTV_Chair2", 8.95, 20.75, rot_z=-math.pi * 0.85, group="WorkstationsGroup")
+    build_office_chair("CornerTV_Chair1", 8.85, 20.75, rot_z=math.pi * 0.85, group="WorkstationsGroup")
+    build_office_chair("CornerTV_Chair2", 9.65, 20.75, rot_z=-math.pi * 0.85, group="WorkstationsGroup")
 
     # --- E. Foreground East & South Curtain Walls (Split into Low Cutaway + CutawayFrontGroup!) ---
-    # Low architectural window sill ALWAYS visible (full South curtain wall from X=2.2 to 9.4!)
-    make_box("South_LowSill", 5.82, 0.08, 0.22, 7.25, 0.34, 0.44, M["offwhite"], "ArchitectureGroup")
-    make_box("East_LowSill", 9.32, 11.5, 0.22, 0.34, 23.1, 0.44, M["offwhite"], "ArchitectureGroup")
+    # Low architectural window sill ALWAYS visible (full South curtain wall from X=2.2 to 10.2!)
+    make_box("South_LowSill", 6.22, 0.08, 0.22, 8.05, 0.34, 0.44, M["offwhite"], "ArchitectureGroup")
+    make_box("East_LowSill", 10.12, 11.5, 0.22, 0.34, 23.1, 0.44, M["offwhite"], "ArchitectureGroup")
     # Short architectural corner column stubs at cutaway height (always visible)
     east_cols = [0.0, 2.8, 5.6, 8.4, 11.2, 14.0, 16.8, 19.6, 23.0]
     for i, cy in enumerate(east_cols):
-        make_box(f"East_ColBase_{i}", 9.4, cy, CUTAWAY_H * 0.5, 0.24, 0.24, CUTAWAY_H, M["wall_plaster"], "ArchitectureGroup")
+        make_box(f"East_ColBase_{i}", 10.2, cy, CUTAWAY_H * 0.5, 0.24, 0.24, CUTAWAY_H, M["wall_plaster"], "ArchitectureGroup")
         # Full-height upper column + windows in CutawayFrontGroup (shown in Walk-In Mode!)
-        make_box(f"East_ColUpper_{i}", 9.4, cy, CUTAWAY_H + (WALL_H - CUTAWAY_H) * 0.5, 0.24, 0.24, WALL_H - CUTAWAY_H,
+        make_box(f"East_ColUpper_{i}", 10.2, cy, CUTAWAY_H + (WALL_H - CUTAWAY_H) * 0.5, 0.24, 0.24, WALL_H - CUTAWAY_H,
                  M["wall_plaster"], "CutawayFrontGroup", uv_scale=1.8)
     for i in range(len(east_cols) - 1):
         y0, y1 = east_cols[i] + 0.12, east_cols[i + 1] - 0.12
         span = y1 - y0
         my = (y0 + y1) * 0.5
         # Low glass edge strip (cute crisp cutaway glass edge in Diorama Mode!)
-        make_box(f"East_GlassLow_{i}", 9.42, my, 0.56, 0.04, span, 0.24, M["glass_clear"], "ArchitectureGroup")
+        make_box(f"East_GlassLow_{i}", 10.22, my, 0.56, 0.04, span, 0.24, M["glass_clear"], "ArchitectureGroup")
         # Upper full-height window pane + grey blind in CutawayFrontGroup
-        make_box(f"East_GlassUpper_{i}", 9.42, my, 1.92, 0.05, span, 2.48, M["window_city"], "CutawayFrontGroup",
+        make_box(f"East_GlassUpper_{i}", 10.22, my, 1.92, 0.05, span, 2.48, M["window_city"], "CutawayFrontGroup",
                  face_mats={"-X": M["window_city"], "+X": M["window_city"]})
         bh = [1.85, 1.45, 1.95, 1.55, 1.80, 1.35, 1.75, 1.65][i % 8]
-        make_box(f"East_BlindUpper_{i}", 9.30, my, WALL_H - bh * 0.5, 0.04, span - 0.08, bh, M["blind_grey"], "CutawayFrontGroup",
+        make_box(f"East_BlindUpper_{i}", 10.10, my, WALL_H - bh * 0.5, 0.04, span - 0.08, bh, M["blind_grey"], "CutawayFrontGroup",
                  face_mats={"-X": M["blind_grey"]})
 
-    # Full South window curtain wall (X in [2.2, 9.4], Y = 0.0) right up to the "夯爆了" door corner!
-    south_cols = [2.20, 4.60, 7.00, 9.40]
-    for sx_c in (4.60, 7.00):
+    # Full South window curtain wall (X in [2.2, 10.2], Y = 0.0) right up to the "夯爆了" door corner!
+    south_cols = [2.20, 4.85, 7.50, 10.20]
+    for sx_c in (4.85, 7.50):
         make_box(f"South_ColBase_{sx_c:.1f}", sx_c, 0.0, CUTAWAY_H * 0.5, 0.24, 0.24, CUTAWAY_H, M["wall_plaster"], "ArchitectureGroup")
         make_box(f"South_ColUpper_{sx_c:.1f}", sx_c, 0.0, CUTAWAY_H + (WALL_H - CUTAWAY_H) * 0.5, 0.24, 0.24, WALL_H - CUTAWAY_H,
                  M["wall_plaster"], "CutawayFrontGroup")
@@ -589,8 +589,8 @@ def build_architecture():
                  face_mats={"+Y": M["blind_grey"]})
 
     # --- F. Ceiling, Linear LED Lights, Cassette AC Units & Hanging Signs ---
-    # Exposed Matte Dark Charcoal Ceiling over open office (X in [2.3, 9.5], Y in [0.0, 23.0])
-    make_box("Ceiling_DarkMain", 5.9, 11.5, WALL_H + 0.05, 7.3, 23.2, 0.10, M["ceiling_dark"], "CeilingGroup", uv_scale=2.0)
+    # Exposed Matte Dark Charcoal Ceiling over open office (X in [2.3, 10.3], Y in [0.0, 23.0])
+    make_box("Ceiling_DarkMain", 6.3, 11.5, WALL_H + 0.05, 8.1, 23.2, 0.10, M["ceiling_dark"], "CeilingGroup", uv_scale=2.0)
     # White Dropped Soffit Ceiling over West Corridor, Pantry Vestibule & Wuhan Room
     make_box("Ceiling_WhiteCorridor", 1.15, 14.1, 2.92, 2.5, 18.0, 0.14, M["white"], "CeilingGroup")
     make_box("Ceiling_WhiteWuhan", -1.55, 21.3, 2.92, 3.2, 3.6, 0.14, M["white"], "CeilingGroup")
@@ -601,7 +601,7 @@ def build_architecture():
     led_ys = [2.6, 5.2, 7.6, 10.2, 12.8, 15.4, 18.0, 20.8]
     for i, ly in enumerate(led_ys):
         lx_start = 4.4 if ly < 5.5 else 2.8
-        lw = 9.0 - lx_start
+        lw = 9.8 - lx_start
         make_box(f"LED_Strip_{i}", lx_start + lw * 0.5, ly, 2.92, lw, 0.09, 0.06, M["led_glow"], "CeilingGroup")
     # Recessed corridor downlights
     for i, ly in enumerate(range(6, 23, 2)):
@@ -610,7 +610,7 @@ def build_architecture():
     make_box("LED_Wuhan", -1.65, 21.4, 2.83, 0.45, 1.50, 0.04, M["led_glow"], "CeilingGroup")
 
     # 4-Way White Ceiling Cassette AC Units (吸顶中央空调)
-    for i, (ax, ay) in enumerate([(4.2, 8.9), (7.2, 8.9), (4.2, 14.1), (7.2, 14.1), (4.2, 19.3), (7.2, 19.3)]):
+    for i, (ax, ay) in enumerate([(4.4, 8.9), (7.8, 8.9), (4.4, 14.1), (7.8, 14.1), (4.4, 19.3), (7.8, 19.3)]):
         make_box(f"AC_Cassette_{i}", ax, ay, 3.03, 0.88, 0.88, 0.14, M["white"], "CeilingGroup",
                  face_mats={"-Z": M["ac_cassette"]})
 
@@ -875,60 +875,64 @@ def build_south_bay():
     build_office_chair("Chair_Recliner", rx, ry, rot_z=math.pi * 0.62, group="HeroDetailsGroup", recline=True)
     build_character("Char_Recliner", rx, ry, rot_z=math.pi * 0.62, shirt_mat=M["shirt_blue"], recline=True)
 
-    # South-East North-South Double-Sided Workstation Island (X in [6.3, 8.3], Y in [2.2, 5.4])
+    # South-East North-South Double-Sided Workstation Island (X in [7.0, 8.6], Y in [2.2, 5.4])
     # Tabletop
-    make_box("SE_Island_Top", 7.3, 3.8, 0.73, 1.56, 3.30, 0.045, M["desk_top"], "WorkstationsGroup", uv_scale=1.1)
+    make_box("SE_Island_Top", 7.8, 3.8, 0.73, 1.56, 3.30, 0.045, M["desk_top"], "WorkstationsGroup", uv_scale=1.1)
     # Central frosted teal divider running N-S
-    make_box("SE_Island_Divider", 7.3, 3.8, 0.93, 0.035, 3.28, 0.36, M["divider_teal"], "WorkstationsGroup")
+    make_box("SE_Island_Divider", 7.8, 3.8, 0.93, 0.035, 3.28, 0.36, M["divider_teal"], "WorkstationsGroup")
     # Desk legs & white drawer pedestals
     for ly in (2.22, 3.80, 5.38):
-        make_box(f"SE_Leg_{ly:.1f}", 7.3, ly, 0.36, 1.48, 0.05, 0.70, M["white"], "WorkstationsGroup")
+        make_box(f"SE_Leg_{ly:.1f}", 7.8, ly, 0.36, 1.48, 0.05, 0.70, M["white"], "WorkstationsGroup")
     for dy in (2.65, 3.75, 4.85):
-        make_box(f"SE_DrawerW_{dy:.1f}", 6.72, dy - 0.35, 0.32, 0.42, 0.38, 0.62, M["white"], "WorkstationsGroup",
+        make_box(f"SE_DrawerW_{dy:.1f}", 7.22, dy - 0.35, 0.32, 0.42, 0.38, 0.62, M["white"], "WorkstationsGroup",
                  face_mats={"-X": M["cab_white"]})
-        make_box(f"SE_DrawerE_{dy:.1f}", 7.88, dy + 0.35, 0.32, 0.42, 0.38, 0.62, M["white"], "WorkstationsGroup",
+        make_box(f"SE_DrawerE_{dy:.1f}", 8.38, dy + 0.35, 0.32, 0.42, 0.38, 0.62, M["white"], "WorkstationsGroup",
                  face_mats={"+X": M["cab_white"]})
-        # West-facing monitors (sit at X=6.0 facing +X East -> screen faces -X West -> rot_z = -pi/2)
-        build_monitor(f"SE_MonW_{dy:.1f}", 7.08, dy, 0.75, screen_mat=M["screen_ide"] if dy != 3.75 else M["screen_chat"],
+        # West-facing monitors (sit at X=6.58 facing +X East -> screen faces -X West -> rot_z = -pi/2)
+        build_monitor(f"SE_MonW_{dy:.1f}", 7.58, dy, 0.75, screen_mat=M["screen_ide"] if dy != 3.75 else M["screen_chat"],
                       rot_z=-math.pi * 0.5)
-        make_box(f"SE_KbW_{dy:.1f}", 6.78, dy, 0.765, 0.16, 0.38, 0.02, M["kb_std"], "WorkstationsGroup",
+        make_box(f"SE_KbW_{dy:.1f}", 7.28, dy, 0.765, 0.16, 0.38, 0.02, M["kb_std"], "WorkstationsGroup",
                  face_mats={"+Z": M["kb_std"]})
-        build_office_chair(f"SE_ChairW_{dy:.1f}", 6.08, dy, rot_z=-math.pi * 0.5 + random.uniform(-0.2, 0.2))
+        build_office_chair(f"SE_ChairW_{dy:.1f}", 6.58, dy, rot_z=-math.pi * 0.5 + random.uniform(-0.2, 0.2))
         # East-facing monitors
-        build_monitor(f"SE_MonE_{dy:.1f}", 7.52, dy, 0.75, screen_mat=M["screen_chat"], rot_z=math.pi * 0.5)
-        build_office_chair(f"SE_ChairE_{dy:.1f}", 8.52, dy, rot_z=math.pi * 0.5 + random.uniform(-0.2, 0.2))
+        build_monitor(f"SE_MonE_{dy:.1f}", 8.02, dy, 0.75, screen_mat=M["screen_chat"], rot_z=math.pi * 0.5)
+        build_office_chair(f"SE_ChairE_{dy:.1f}", 9.02, dy, rot_z=math.pi * 0.5 + random.uniform(-0.2, 0.2))
 
     # Black desktop PC tower + scanner on SE island (Video 1 00:08-00:10!)
-    make_box("SE_PCTower", 6.82, 5.18, 0.96, 0.22, 0.42, 0.42, M["charcoal"], "WorkstationsGroup")
-    make_box("SE_Printer", 6.85, 2.35, 0.88, 0.36, 0.42, 0.24, M["charcoal"], "WorkstationsGroup")
+    make_box("SE_PCTower", 7.32, 5.18, 0.96, 0.22, 0.42, 0.42, M["charcoal"], "WorkstationsGroup")
+    make_box("SE_Printer", 7.35, 2.35, 0.88, 0.36, 0.42, 0.24, M["charcoal"], "WorkstationsGroup")
     # Iconic White Xiaomi Air Purifier standing clearly in front of SE island (Video 1 00:05, 00:08!)
-    make_box("SE_AirPurifier", 4.95, 3.35, 0.34, 0.28, 0.28, 0.68, M["white"], "HeroDetailsGroup",
+    make_box("SE_AirPurifier", 5.35, 3.35, 0.34, 0.28, 0.28, 0.68, M["white"], "HeroDetailsGroup",
              face_mats={"-X": M["air_purifier"], "+X": M["air_purifier"], "-Y": M["air_purifier"]})
     # Tall Leafy Potted Plant in the corner between SE island and East Window (Video 2 00:08!)
-    build_tall_corner_plant("SE_TallPlant", 8.75, 5.75, 0.0)
+    build_tall_corner_plant("SE_TallPlant", 9.55, 5.75, 0.0)
 
 
 # ---------------------------------------------------------------------------
-# 8. Build Main 5 East-West Workstation Rows + White Plant Cabinets + USER'S DESK!
+# 8. Build Main 5 East-West Workstation Rows (5 desks/side = 10/row) + USER'S DESK!
 # ---------------------------------------------------------------------------
 def build_main_workstations():
-    row_ys = [7.6, 10.2, 12.8, 15.4, 18.0]  # 5 double-sided E-W desk banks!
-    desk_xs = [3.55, 4.90, 6.25, 7.65]      # 4 workstations per side (total 8 seats per row!)
+    row_ys = [7.6, 10.2, 12.8, 15.4, 18.0]          # 5 double-sided E-W desk banks!
+    desk_xs = [3.50, 4.80, 6.10, 7.40, 8.70]        # 5 workstations per side (total 10 seats per row!)
 
     # Which seats have seated colleagues (row_idx, side: 'S'|'N', seat_idx, shirt, hair, phone)
     seated_roster = [
         (0, 'N', 1, M["shirt_black"], M["hair_dark"], False),
         (0, 'N', 3, M["shirt_beige"], M["hair_brown"], False),
+        (0, 'N', 4, M["shirt_navy"], M["hair_dark"], True),     # Colleague across aisle leaning back w/ phone (Video 2 00:53!)
         (1, 'S', 0, M["shirt_black"], M["hair_dark"], False),   # Guy in black hoodie at seat 0 of user's aisle!
+        (1, 'S', 2, M["shirt_olive"], M["hair_dark"], False),
         (1, 'N', 1, M["shirt_pink"], M["hair_dark"], False),
-        (1, 'N', 2, M["shirt_grey"], M["hair_dark"], False),
-        (0, 'N', 3, M["shirt_navy"], M["hair_dark"], True),     # Colleague across aisle leaning back w/ phone (Video 2 00:53!)
+        (1, 'N', 3, M["shirt_grey"], M["hair_dark"], False),
         (2, 'S', 1, M["shirt_navy"], M["hair_dark"], False),
-        (2, 'S', 3, M["shirt_olive"], M["hair_dark"], False),
+        (2, 'S', 4, M["shirt_olive"], M["hair_dark"], False),
         (2, 'N', 0, M["shirt_black"], M["hair_dark"], False),
+        (2, 'N', 3, M["shirt_beige"], M["hair_brown"], False),
         (3, 'S', 0, M["shirt_black"], M["hair_dark"], False),
+        (3, 'S', 3, M["shirt_navy"], M["hair_dark"], False),
         (3, 'N', 2, M["shirt_beige"], M["hair_brown"], False),
         (4, 'S', 1, M["shirt_navy"], M["hair_dark"], False),
+        (4, 'S', 4, M["shirt_grey"], M["hair_dark"], False),
         (4, 'N', 2, M["shirt_black"], M["hair_dark"], False),
     ]
     seated_map = {(r, s, k): (sh, hr, ph) for (r, s, k, sh, hr, ph) in seated_roster}
@@ -947,18 +951,18 @@ def build_main_workstations():
             make_box("Row4_AwardPlaque", 2.54, ry + 0.02, cab_h + 0.22, 0.04, 0.28, 0.38, M["gold"], "HeroDetailsGroup",
                      face_mats={"-X": M["award_plaque"], "+X": M["award_plaque"]}, rot_z=0.18)
 
-        # 2) Double-Sided White Workstation Desk Bank (X from 2.85 to 8.40, depth 1.38m)
-        make_box(f"Row{r_idx+1}_DeskTop", 5.62, ry, 0.73, 5.56, 1.38, 0.045, M["desk_top"], "WorkstationsGroup", uv_scale=1.35)
+        # 2) Double-Sided White Workstation Desk Bank (X from 2.85 to 9.35, 5 desks wide = 6.50m!)
+        make_box(f"Row{r_idx+1}_DeskTop", 6.10, ry, 0.73, 6.50, 1.38, 0.045, M["desk_top"], "WorkstationsGroup", uv_scale=1.30)
         # Central frosted mint-teal acrylic divider
-        make_box(f"Row{r_idx+1}_Divider", 5.62, ry, 0.93, 5.52, 0.032, 0.36, M["divider_teal"], "WorkstationsGroup")
+        make_box(f"Row{r_idx+1}_Divider", 6.10, ry, 0.93, 6.46, 0.032, 0.36, M["divider_teal"], "WorkstationsGroup")
         # Desk structural legs
-        for lx in (2.92, 4.25, 5.62, 6.95, 8.32):
+        for lx in (2.92, 4.20, 5.48, 6.76, 8.04, 9.28):
             make_box(f"Row{r_idx+1}_Leg_{lx:.1f}", lx, ry, 0.36, 0.05, 1.30, 0.70, M["white"], "WorkstationsGroup")
 
-        # 3) Populate all 4 seats on South side (-Y, facing North +Y) and North side (+Y, facing South -Y)
+        # 3) Populate all 5 seats on South side (-Y, facing North +Y) and North side (+Y, facing South -Y)
         for s_idx, dx in enumerate(desk_xs):
             for side in ('S', 'N'):
-                is_user_desk = (r_idx == 1 and side == 'S' and s_idx == 3)  # ROW 2 SOUTH-FACING WINDOW SEAT!
+                is_user_desk = (r_idx == 1 and side == 'S' and s_idx == 4)  # ROW 2 SOUTH-FACING WINDOW SEAT (5th seat)!
                 # Drawer pedestal under desk
                 ped_y = ry - 0.42 if side == 'S' else ry + 0.42
                 ped_face = "-Y" if side == 'S' else "+Y"
@@ -1056,8 +1060,8 @@ def build_user_desk(dx, ry, chair_y):
     make_box("User_RedBox", dx + 0.50, ry - 0.48, 0.785, 0.15, 0.10, 0.06, M["tissue_red"], g, rot_z=-0.10)
 
     # 6) Red Translucent Trash Bin under desk + Cardboard Box against East Window Wall!
-    make_cyl("User_RedTrashBin", dx + 0.56, ry - 0.86, 0.16, 0.125, 0.32, M["red_bin"], segments=10, group=g)
-    make_box("User_CardboardBox", 8.88, ry - 0.42, 0.16, 0.38, 0.34, 0.32, M["cardboard"], g, rot_z=0.06)
+    make_cyl("User_RedTrashBin", dx + 0.54, ry - 0.86, 0.16, 0.125, 0.32, M["red_bin"], segments=10, group=g)
+    make_box("User_CardboardBox", 9.68, ry - 0.42, 0.16, 0.38, 0.34, 0.32, M["cardboard"], g, rot_z=0.06)
 
     # 7) User's Ergonomic Mesh Chair — welcomingly slightly angled out!
     build_office_chair("User_Chair", dx + 0.06, chair_y - 0.06, rot_z=-0.38, group=g)
