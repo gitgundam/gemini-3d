@@ -338,6 +338,78 @@ body,
   font-weight: 600;
 }
 
+.seat-guide-card {
+  width: 312px;
+}
+
+.sc-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: #f5f7fb;
+  border: 1.5px solid rgba(37, 40, 50, 0.2);
+  border-radius: 6px;
+  padding: 8px 9px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.sc-step {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.sc-step-num {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #e11d48;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+
+.sc-step b {
+  color: #be123c;
+}
+
+.sc-neighbors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sc-nb-pill {
+  background: #fff;
+  border: 1px solid rgba(37, 40, 50, 0.25);
+  border-radius: 4px;
+  padding: 2px 6px;
+  color: var(--muted);
+}
+
+.sc-nb-pill b {
+  color: var(--ink);
+}
+
+.fp-route-line {
+  animation: route-march 1.1s linear infinite;
+}
+
+@keyframes route-march {
+  from { stroke-dashoffset: 20; }
+  to { stroke-dashoffset: 0; }
+}
+
 .seat-card-actions {
   display: flex;
   gap: 6px;
@@ -1151,6 +1223,37 @@ body,
 .dot-me { background: #d94b3d; }
 .dot-plant { background: #4fa346; }
 .dot-cam { background: #2d66be; }
+
+.sc-door-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.sc-door-btn {
+  padding: 5px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  white-space: nowrap;
+}
+
+.sc-door-btn:hover {
+  border-color: #16a34a;
+  color: #15803d;
+}
+
+.sc-door-btn.active {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #16a34a;
+}
 
 @media (max-width: 720px) {
   .brand-sub { display: none; }

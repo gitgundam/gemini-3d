@@ -153,6 +153,91 @@ bE.position.set(bw / 2, 0.05, 0);
 rowHighlight3d.add(bN, bS, bW, bE);
 scene.add(rowHighlight3d);
 
+// 3D Glowing Walking Route (Entrance Glass Door -> Main Corridor -> Aisle -> Exact Chair!)
+const route3dGroup = new THREE.Group();
+route3dGroup.visible = false;
+scene.add(route3dGroup);
+
+const ENTRANCE_DOORS = {
+  south: {
+    id: 'south',
+    name: '南侧门（茶水间/HONOR墙旁）',
+    short: '南门',
+    bx: 0.25,
+    by: 6.2,
+  },
+  mid: {
+    id: 'mid',
+    name: '中侧玻璃门（D/E组旁）',
+    short: '中门',
+    bx: 0.25,
+    by: 19.0,
+  },
+};
+
+let activeDoorId = 'south';
+
+function pickNearestDoor(seat) {
+  const aisleY = seat.side === 'S' ? seat.rowY - 1.45 : seat.rowY + 1.45;
+  const dSouth = Math.abs(aisleY - ENTRANCE_DOORS.south.by);
+  const dMid = Math.abs(aisleY - ENTRANCE_DOORS.mid.by);
+  return dMid < dSouth ? 'mid' : 'south';
+}
+
+function buildSeatWaypoints(seat, doorId = activeDoorId) {
+  const door = ENTRANCE_DOORS[doorId] || ENTRANCE_DOORS.south;
+  const aisleY = seat.side === 'S' ? seat.rowY - 1.45 : seat.rowY + 1.45;
+  return [
+    [door.bx, door.by],
+    [1.25, door.by],
+    [1.25, aisleY],
+    [seat.bx, aisleY],
+    [seat.bx, seat.chairY],
+  ];
+}
+
+function update3DRoute(waypoints) {
+  while (route3dGroup.children.length > 0) route3dGroup.remove(route3dGroup.children[0]);
+  if (!waypoints || waypoints.length < 2) {
+    route3dGroup.visible = false;
+    return;
+  }
+  const segMat = new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.85 });
+  const dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const startMat = new THREE.MeshBasicMaterial({ color: 0x16a34a });
+
+  // Green start marker at entrance glass door
+  const startDot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), startMat);
+  startDot.position.copy(B2T(waypoints[0][0], waypoints[0][1], 0.05));
+  route3dGroup.add(startDot);
+
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    const [x0, y0] = waypoints[i];
+    const [x1, y1] = waypoints[i + 1];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 0.05) continue;
+    const mx = (x0 + x1) * 0.5;
+    const my = (y0 + y1) * 0.5;
+    const isHoriz = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
+    const bar = new THREE.Mesh(
+      new THREE.BoxGeometry(isHoriz ? len + 0.16 : 0.18, 0.05, isHoriz ? 0.18 : len + 0.16),
+      segMat
+    );
+    bar.position.copy(B2T(mx, my, 0.045));
+    route3dGroup.add(bar);
+
+    // Stepping chevrons/dots along each segment
+    const steps = Math.max(1, Math.floor(len / 0.85));
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps;
+      const dot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.065, 0.11), dotMat);
+      dot.position.copy(B2T(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 0.055));
+      route3dGroup.add(dot);
+    }
+  }
+  route3dGroup.visible = true;
+}
+
 // ---------------------------------------------------------------------------
 // 3. Load Blender GLB + Nearest-Neighbor Pixel Art & Ink Outlines
 // ---------------------------------------------------------------------------
@@ -360,6 +445,26 @@ const SPOTS = {
     walkPos: B2T(5.0, 4.6, 1.56),
     walkLook: B2T(2.4, 3.4, 1.25),
   },
+  doorSouth: {
+    label: '🚪 南门入口',
+    pinPos: B2T(0.1, 6.2, 2.55),
+    preferredMode: 'walk',
+    isoPos: B2T(15.0, -1.0, 11.0),
+    isoTarget: B2T(1.5, 6.4, 1.1),
+    isoZoom: 2.2,
+    walkPos: B2T(0.5, 6.2, 1.56),
+    walkLook: B2T(4.5, 8.2, 1.35),
+  },
+  doorMid: {
+    label: '🚪 中门入口',
+    pinPos: B2T(0.1, 19.0, 2.55),
+    preferredMode: 'walk',
+    isoPos: B2T(15.5, 11.5, 11.0),
+    isoTarget: B2T(2.0, 19.0, 1.1),
+    isoZoom: 2.2,
+    walkPos: B2T(0.5, 19.0, 1.56),
+    walkLook: B2T(5.5, 18.8, 1.35),
+  },
   honor: {
     label: '🏆 HONOR墙',
     pinPos: B2T(0.2, 8.8, 2.65),
@@ -463,8 +568,166 @@ const scCode = document.getElementById('sc-code');
 const scRole = document.getElementById('sc-role');
 const scName = document.getElementById('sc-name');
 const scGroup = document.getElementById('sc-group');
-const btnScVisit = document.getElementById('btn-sc-visit');
+const scSteps = document.getElementById('sc-steps');
+const scNeighbors = document.getElementById('sc-neighbors');
+const btnScWalk = document.getElementById('btn-sc-walk');
 const btnScShare = document.getElementById('btn-sc-share');
+const btnDoorSouth = document.getElementById('btn-door-south');
+const btnDoorMid = document.getElementById('btn-door-mid');
+
+let guidedWalkPath = null; // Animated first-person walk from entrance door to seat!
+
+function getNeighborText(seat) {
+  // Neighbor on corridor side (-1 slot) / window side (+1 slot) / across desk (opposite side)
+  const grp = GROUPS_META[seat.rowIdx];
+  const baseOffset = seat.side === 'S' ? 0 : 5;
+  const oppOffset = seat.side === 'S' ? 5 : 0;
+
+  const leftSeat = seat.slotIdx > 0 ? SEAT_MAP.get(grp.seats[baseOffset + seat.slotIdx - 1][0]) : null;
+  const rightSeat = seat.slotIdx < 4 ? SEAT_MAP.get(grp.seats[baseOffset + seat.slotIdx + 1][0]) : null;
+  const oppSeat = SEAT_MAP.get(grp.seats[oppOffset + seat.slotIdx][0]);
+
+  const fmt = (s) => (!s ? '过道/窗边' : s.isFlex ? '机动空位' : s.name);
+  // Facing desk: if on South side facing North (+Y), Left is corridor (-X), Right is window (+X)
+  // If on North side facing South (-Y), Left is window (+X), Right is corridor (-X)
+  const trueLeft = seat.side === 'S' ? leftSeat : rightSeat;
+  const trueRight = seat.side === 'S' ? rightSeat : leftSeat;
+  return {
+    left: fmt(trueLeft),
+    right: fmt(trueRight),
+    opposite: fmt(oppSeat),
+  };
+}
+
+function buildFoolproofSteps(seat, doorId = activeDoorId) {
+  const rowNum = seat.rowIdx + 1;
+  const slotNum = seat.slotIdx + 1;
+  const aisleY = seat.side === 'S' ? seat.rowY - 1.45 : seat.rowY + 1.45;
+  const sideLabel = seat.side === 'S' ? '前侧过道' : '后侧过道';
+  const lookSide = seat.side === 'S' ? '看<b>左手边</b>（面向北）' : '看<b>右手边</b>（面向南）';
+  const posHint =
+    slotNum === 1
+      ? `紧挨绿萝矮柜的<b>第 1 个工位</b>`
+      : slotNum === 5
+        ? `最靠东侧落地窗的<b>第 5 个工位</b>`
+        : `从绿萝矮柜往窗边数<b>第 ${slotNum} 个工位</b>`;
+
+  let step1 = '';
+  let step2 = '';
+
+  if (doorId === 'south') {
+    step1 = `从<b>南侧门</b>（茶水间/HONOR墙旁）进来，沿主走廊往前数到<b>第 ${rowNum} 组绿萝矮柜</b>（${seat.groupCode} ${seat.groupName}）`;
+    step2 = `右转走进<b>第 ${rowNum} 排${sideLabel}</b>，${lookSide}`;
+  } else {
+    const dy = aisleY - ENTRANCE_DOORS.mid.by;
+    if (Math.abs(dy) < 0.7) {
+      step1 = `推开<b>中侧玻璃门</b>（D/E 组之间），<b>直走一步</b>正对的就是 <b>${seat.groupCode} ${seat.groupName}</b>（第 ${rowNum} 排）`;
+      step2 = `直接走进眼前的<b>${sideLabel}</b>，${lookSide}`;
+    } else if (dy > 0) {
+      step1 = `推开<b>中侧玻璃门</b>（D/E 组之间），<b>左转往北</b>走到 <b>${seat.groupCode} ${seat.groupName}</b>（第 ${rowNum} 排）`;
+      step2 = `右转走进<b>第 ${rowNum} 排${sideLabel}</b>，${lookSide}`;
+    } else {
+      step1 = `推开<b>中侧玻璃门</b>（D/E 组之间），<b>右转往南</b>走到 <b>${seat.groupCode} ${seat.groupName}</b>（第 ${rowNum} 排）`;
+      step2 = `左转走进<b>第 ${rowNum} 排${sideLabel}</b>，${lookSide}`;
+    }
+  }
+
+  return [step1, step2, `${posHint}，桌号 <b>${seat.id}</b> 就是你的位置！`];
+}
+
+function refreshSeatGuideRoute(seat) {
+  const waypoints = buildSeatWaypoints(seat, activeDoorId);
+  update3DRoute(waypoints);
+  floorplan.setRoutePath(waypoints);
+
+  btnDoorSouth.classList.toggle('active', activeDoorId === 'south');
+  btnDoorMid.classList.toggle('active', activeDoorId === 'mid');
+
+  const steps = buildFoolproofSteps(seat, activeDoorId);
+  scSteps.innerHTML = steps
+    .map((s, i) => `<div class="sc-step"><span class="sc-step-num">${i + 1}</span><span>${s}</span></div>`)
+    .join('');
+
+  const doorShort = ENTRANCE_DOORS[activeDoorId].short;
+  btnScWalk.textContent = `🚶 从${doorShort}带我走过去`;
+}
+
+function selectSeat(seat, enterWalk = false, keepDoor = false) {
+  selectedSeatId = seat.id;
+  guidedWalkPath = null;
+  groupCard.classList.add('hidden');
+
+  if (!keepDoor) {
+    activeDoorId = pickNearestDoor(seat);
+  }
+
+  // Highlight that seat's row + draw 3D & 2D walking route from chosen entrance door!
+  rowHighlight3d.position.copy(B2T(5.95, seat.rowY, 0.0));
+  rowHighlight3d.visible = true;
+  refreshSeatGuideRoute(seat);
+
+  beaconGroup.position.copy(B2T(seat.bx, seat.by, 0.0));
+  beaconGroup.visible = true;
+
+  // Populate Foolproof Seat Guide Card
+  scCode.textContent = seat.id;
+  scRole.textContent = seat.roleMeta.label;
+  scRole.style.background = seat.roleMeta.bg;
+  scRole.style.color = seat.roleMeta.text;
+  scRole.style.borderColor = seat.roleMeta.border;
+  scName.textContent = seat.isFlex ? `${seat.id} 机动位` : seat.name;
+  const sideLabel = seat.side === 'S' ? '南侧' : '北侧';
+  scGroup.textContent = `${seat.groupCode} 组 · ${seat.groupName}（第 ${seat.rowIdx + 1} 排 ${sideLabel}第 ${seat.slotIdx + 1} 席）`;
+
+  const nb = getNeighborText(seat);
+  scNeighbors.innerHTML = `
+    <span class="sc-nb-pill">左手边：<b>${nb.left}</b></span>
+    <span class="sc-nb-pill">右手边：<b>${nb.right}</b></span>
+    <span class="sc-nb-pill">对面：<b>${nb.opposite}</b></span>
+  `;
+  seatCard.classList.remove('hidden');
+
+  const url = new URL(window.location.href);
+  url.searchParams.set('seat', seat.id);
+  window.history.replaceState({}, '', url.toString());
+
+  syncSeatHighlightUI();
+
+  if (enterWalk || mode === 'walk') {
+    setMode('walk');
+    const standY = seat.side === 'S' ? seat.rowY - 1.55 : seat.rowY + 1.55;
+    glideWalkCamera(B2T(seat.bx - 0.25, standY, 1.52), B2T(seat.bx, seat.by, 0.95));
+  } else {
+    // Medium-wide zoom centered between the chosen entrance door and the exact desk!
+    const door = ENTRANCE_DOORS[activeDoorId];
+    const target = B2T(seat.bx * 0.65 + 1.2, (seat.by + door.by) * 0.5, 0.8);
+    const offset = new THREE.Vector3(22.0, 18.0, 17.0);
+    startTween({
+      type: 'iso',
+      fromPos: orthoCam.position.clone(),
+      toPos: target.clone().add(offset),
+      fromTarget: orbit.target.clone(),
+      toTarget: target,
+      fromZoom: orthoCam.zoom,
+      toZoom: 1.55,
+      duration: 620,
+    });
+  }
+}
+
+function startGuidedWalkToSeat(seat) {
+  setMode('walk');
+  tween = null;
+  const wps = buildSeatWaypoints(seat, activeDoorId);
+  const pts3d = wps.map(([bx, by]) => B2T(bx, by, EYE_HEIGHT));
+  // Start just inside the chosen entrance door facing corridor
+  walkCam.position.copy(pts3d[0]);
+  guidedWalkPath = {
+    points: pts3d,
+    segIdx: 0,
+    finalLook: B2T(seat.bx, seat.by, 0.95),
+  };
+}
 
 const groupCard = document.getElementById('group-card');
 const gcCode = document.getElementById('gc-code');
@@ -475,62 +738,12 @@ const gcMembers = document.getElementById('gc-members');
 
 document.getElementById('btn-gc-close').addEventListener('click', () => setGroupFilter(''));
 
-function selectSeat(seat, enterWalk = false) {
-  selectedSeatId = seat.id;
-  groupCard.classList.add('hidden');
-
-  // Also keep that seat's row subtly highlighted so spatial context stays crystal clear!
-  rowHighlight3d.position.copy(B2T(5.95, seat.rowY, 0.0));
-  rowHighlight3d.visible = true;
-
-  // Position 3D pulsing beacon right on the seat!
-  beaconGroup.position.copy(B2T(seat.bx, seat.by, 0.0));
-  beaconGroup.visible = true;
-
-  // Update detail card
-  scCode.textContent = seat.id;
-  scRole.textContent = seat.roleMeta.label;
-  scRole.style.background = seat.roleMeta.bg;
-  scRole.style.color = seat.roleMeta.text;
-  scRole.style.borderColor = seat.roleMeta.border;
-  scName.textContent = seat.isFlex ? `${seat.id} 机动位` : seat.name;
-  const sideLabel = seat.side === 'S' ? '南侧' : '北侧';
-  scGroup.textContent = `${seat.groupCode} 组 · ${seat.groupName} · ${sideLabel}第 ${seat.slotIdx + 1} 席`;
-  seatCard.classList.remove('hidden');
-
-  // Update URL quietly so user can share or bookmark
-  const url = new URL(window.location.href);
-  url.searchParams.set('seat', seat.id);
-  window.history.replaceState({}, '', url.toString());
-
-  syncSeatHighlightUI();
-
-  if (enterWalk || mode === 'walk') {
-    setMode('walk');
-    const standY = seat.side === 'S' ? seat.rowY - 1.55 : seat.rowY + 1.55;
-    const fromPos = B2T(seat.bx - 0.25, standY, 1.52);
-    const lookPos = B2T(seat.bx, seat.by, 0.95);
-    glideWalkCamera(fromPos, lookPos);
-  } else {
-    // Focus smoothly in Isometric Diorama Mode!
-    const target = B2T(seat.bx, seat.by, 0.85);
-    const offset = new THREE.Vector3(10.5, 9.5, 8.5);
-    startTween({
-      type: 'iso',
-      fromPos: orthoCam.position.clone(),
-      toPos: target.clone().add(offset),
-      fromTarget: orbit.target.clone(),
-      toTarget: target,
-      fromZoom: orthoCam.zoom,
-      toZoom: 2.55,
-      duration: 620,
-    });
-  }
-}
-
 function clearSeatSelection() {
   selectedSeatId = null;
+  guidedWalkPath = null;
   beaconGroup.visible = false;
+  update3DRoute(null);
+  floorplan.setRoutePath(null);
   seatCard.classList.add('hidden');
   if (activeGroupCode) {
     const grp = GROUPS_META.find((g) => g.code === activeGroupCode);
@@ -548,7 +761,10 @@ function clearSeatSelection() {
 function setGroupFilter(groupCode) {
   activeGroupCode = groupCode;
   selectedSeatId = null;
+  guidedWalkPath = null;
   beaconGroup.visible = false;
+  update3DRoute(null);
+  floorplan.setRoutePath(null);
   seatCard.classList.add('hidden');
 
   document.querySelectorAll('.gpill').forEach((btn) => {
@@ -627,9 +843,19 @@ function syncSeatHighlightUI() {
 }
 
 document.getElementById('btn-sc-close').addEventListener('click', clearSeatSelection);
-btnScVisit.addEventListener('click', () => {
+btnDoorSouth.addEventListener('click', () => {
+  activeDoorId = 'south';
   const seat = SEAT_MAP.get(selectedSeatId);
-  if (seat) selectSeat(seat, true);
+  if (seat) refreshSeatGuideRoute(seat);
+});
+btnDoorMid.addEventListener('click', () => {
+  activeDoorId = 'mid';
+  const seat = SEAT_MAP.get(selectedSeatId);
+  if (seat) refreshSeatGuideRoute(seat);
+});
+btnScWalk.addEventListener('click', () => {
+  const seat = SEAT_MAP.get(selectedSeatId);
+  if (seat) startGuidedWalkToSeat(seat);
 });
 btnScShare.addEventListener('click', async () => {
   const seat = SEAT_MAP.get(selectedSeatId);
@@ -1105,8 +1331,38 @@ function animate() {
     if (keysPressed.has('KeyA') || keysPressed.has('ArrowLeft')) deltaMove.sub(rightVec);
 
     if (deltaMove.lengthSq() > 0) {
+      guidedWalkPath = null;
       deltaMove.normalize().multiplyScalar(speed * dt);
       walkCam.position.copy(clampWalkPosition(walkCam.position.clone().add(deltaMove)));
+    } else if (guidedWalkPath) {
+      // Smooth guided first-person walk from entrance door -> corridor -> aisle -> seat!
+      const targetPt = guidedWalkPath.points[guidedWalkPath.segIdx + 1];
+      if (!targetPt) {
+        guidedWalkPath = null;
+      } else {
+        const toPt = new THREE.Vector3().subVectors(targetPt, walkCam.position);
+        toPt.y = 0;
+        const dist = toPt.length();
+        // Smoothly steer yaw toward current segment (or final desk on last leg)
+        const lookAtPt = guidedWalkPath.segIdx >= guidedWalkPath.points.length - 2 ? guidedWalkPath.finalLook : targetPt;
+        const lookDir = new THREE.Vector3().subVectors(lookAtPt, walkCam.position).normalize();
+        let desiredYaw = Math.atan2(-lookDir.x, -lookDir.z);
+        let diff = ((desiredYaw - walkYaw + Math.PI) % (2 * Math.PI)) - Math.PI;
+        if (diff < -Math.PI) diff += 2 * Math.PI;
+        walkYaw += diff * Math.min(1, dt * 6.5);
+        walkPitch = THREE.MathUtils.lerp(walkPitch, guidedWalkPath.segIdx >= guidedWalkPath.points.length - 2 ? -0.22 : -0.06, dt * 5);
+        applyWalkOrientation();
+
+        if (dist < 0.25) {
+          guidedWalkPath.segIdx++;
+          if (guidedWalkPath.segIdx >= guidedWalkPath.points.length - 1) {
+            guidedWalkPath = null;
+          }
+        } else {
+          toPt.normalize().multiplyScalar(Math.min(dist, 5.2 * dt));
+          walkCam.position.add(toPt);
+        }
+      }
     } else if (walkMoveTarget) {
       const toTarget = new THREE.Vector3().subVectors(walkMoveTarget, walkCam.position);
       toTarget.y = 0;

@@ -95,8 +95,9 @@ export function createFloorplan({ container, onTeleport, onJumpSpot, onSelectSea
   // 3) Doors & West Wall Marks
   const doorGroup = svgEl('g', {}, svg);
   rectWorld(doorGroup, 2.08, 0.28, 2.34, 1.32, { fill: '#5b362e', stroke: '#d94b3d', 'stroke-width': 1.4 });
-  lineWorld(doorGroup, 0.0, 5.45, 0.0, 6.95, { stroke: '#2d9d6f', 'stroke-width': 3.2 });
-  lineWorld(doorGroup, 0.0, 18.25, 0.0, 19.75, { stroke: '#4d7a8a', 'stroke-width': 2.6 });
+  // Two Main West Entrances: South Door (茶水间/HONOR旁) & Mid Door (D/E组旁双开玻璃门)
+  lineWorld(doorGroup, 0.0, 5.45, 0.0, 6.95, { stroke: '#16a34a', 'stroke-width': 3.8 });
+  lineWorld(doorGroup, 0.0, 18.25, 0.0, 19.75, { stroke: '#16a34a', 'stroke-width': 3.8 });
   lineWorld(doorGroup, 0.0, 25.35, 0.0, 28.65, { stroke: '#d64a48', 'stroke-width': 2.6, 'stroke-dasharray': '5 2' });
   rectWorld(doorGroup, -0.15, 7.1, 0.12, 10.5, { fill: '#2d66be', rx: 1 });
   rectWorld(doorGroup, -0.15, 10.6, 0.12, 14.6, { fill: '#9f8872', rx: 1 });
@@ -227,6 +228,8 @@ export function createFloorplan({ container, onTeleport, onJumpSpot, onSelectSea
   const zones = [
     { spot: 'hangbaole', x: 3.6, y: 1.0, text: '🚩夯爆了门', color: '#c43b2e' },
     { spot: 'pantry', x: 3.7, y: 4.1, text: '☕茶水间', color: '#7a5a3a' },
+    { spot: 'doorSouth', x: -0.88, y: 6.2, text: '🚪南门', color: '#15803d' },
+    { spot: 'doorMid', x: -1.15, y: 19.0, text: '🚪中门', color: '#15803d' },
     { spot: 'wuhan', x: -1.55, y: 27.1, text: '武汉会议室', color: '#b53b39' },
     { spot: 'tvcorner', x: 9.2, y: 26.9, text: '📺TV区', color: '#252832' },
   ];
@@ -261,7 +264,29 @@ export function createFloorplan({ container, onTeleport, onJumpSpot, onSelectSea
   const nt = svgEl('text', { x: 24, y: 31, 'text-anchor': 'middle', 'font-size': '7', 'font-weight': '900', fill: '#252832' }, comp);
   nt.textContent = 'N';
 
-  // 7) Live Camera Marker
+  // 7) Guided Route Overlay (Door -> Corridor -> Aisle -> Seat!) & Live Camera Marker
+  const routePathEl = svgEl(
+    'polyline',
+    {
+      points: '',
+      fill: 'none',
+      stroke: '#e11d48',
+      'stroke-width': 3.2,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'stroke-dasharray': '6 4',
+      class: 'fp-route-line',
+      opacity: 0,
+      'pointer-events': 'none',
+    },
+    svg
+  );
+  const routeStartDot = svgEl(
+    'circle',
+    { cx: wx(0.25), cy: wy(6.2), r: 4.5, fill: '#16a34a', stroke: '#fff', 'stroke-width': 1.5, opacity: 0, 'pointer-events': 'none' },
+    svg
+  );
+
   const markerGroup = svgEl('g', { class: 'fp-marker', 'pointer-events': 'none' }, svg);
   const cone = svgEl(
     'path',
@@ -309,5 +334,19 @@ export function createFloorplan({ container, onTeleport, onJumpSpot, onSelectSea
     }
   }
 
-  return { updateMarker, setSelection };
+  function setRoutePath(waypoints) {
+    if (!waypoints || waypoints.length < 2) {
+      routePathEl.setAttribute('opacity', '0');
+      routeStartDot.setAttribute('opacity', '0');
+      return;
+    }
+    const pts = waypoints.map(([bx, by]) => `${wx(bx).toFixed(1)},${wy(by).toFixed(1)}`).join(' ');
+    routePathEl.setAttribute('points', pts);
+    routeStartDot.setAttribute('cx', wx(waypoints[0][0]).toFixed(1));
+    routeStartDot.setAttribute('cy', wy(waypoints[0][1]).toFixed(1));
+    routePathEl.setAttribute('opacity', '1');
+    routeStartDot.setAttribute('opacity', '1');
+  }
+
+  return { updateMarker, setSelection, setRoutePath };
 }
