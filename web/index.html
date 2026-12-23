@@ -3,19 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>办公室微缩像素 3D Diorama</title>
+    <title>诺亚方舟产研团队 · 3D 办公室座位图</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="app">
       <canvas id="scene-canvas"></canvas>
 
-      <!-- Top-Left Studio Title & Mode Switcher -->
+      <!-- Top-Left Studio Title, Mode Switcher & Teammate Finder -->
       <header class="hud-top-left">
         <div class="brand-card">
-          <div class="brand-badge">3D DIORAMA</div>
-          <h1>我的办公室 · 像素微缩模型</h1>
-          <p class="brand-sub">Blender 建模 · Pixel-Art 材质 · 可步入式 WebGL</p>
+          <div class="brand-row">
+            <span class="brand-badge">诺亚方舟产研</span>
+            <span class="brand-stat">6组 · 60工位 · 51已排 · 9机动</span>
+          </div>
+          <h1>3D 办公室座位分布图</h1>
         </div>
 
         <div class="mode-switch" role="tablist" aria-label="视角模式">
@@ -26,24 +28,63 @@
             <span class="icon">🚶</span> 进去逛逛
           </button>
         </div>
+
+        <!-- Instant Seat Finder -->
+        <div class="finder-card">
+          <div class="search-wrap">
+            <span class="search-ico">🔍</span>
+            <input
+              id="seat-search"
+              type="text"
+              placeholder="搜姓名 / 工位号 / 角色（如 王威、D05）"
+              autocomplete="off"
+            />
+            <button id="btn-search-clear" class="search-clear hidden" title="清空">✕</button>
+          </div>
+          <div id="search-results" class="search-results hidden"></div>
+          <div class="group-pills" id="group-pills">
+            <button class="gpill active" data-group="">全部</button>
+            <button class="gpill" data-group="A">A 瞿栋</button>
+            <button class="gpill" data-group="B">B 许杰</button>
+            <button class="gpill" data-group="C">C 坤敏</button>
+            <button class="gpill" data-group="D">D 金磊</button>
+            <button class="gpill" data-group="E">E 周宇</button>
+            <button class="gpill" data-group="F">F 文强</button>
+          </div>
+        </div>
       </header>
+
+      <!-- Selected Seat Detail Card -->
+      <div id="seat-card" class="seat-card hidden">
+        <div class="seat-card-top">
+          <span id="sc-code" class="sc-code">D05</span>
+          <span id="sc-role" class="sc-role">前端负责人</span>
+          <button id="btn-sc-close" class="fp-icon-btn" title="关闭">✕</button>
+        </div>
+        <div id="sc-name" class="sc-name">王威</div>
+        <div id="sc-group" class="sc-group">D 组 · 金磊组 · 南侧靠东窗第 5 席</div>
+        <div class="seat-card-actions">
+          <button id="btn-sc-visit" class="sc-btn sc-btn-primary">🚶 去 TA 工位看看</button>
+          <button id="btn-sc-share" class="sc-btn">🔗 复制工位链接</button>
+        </div>
+      </div>
 
       <!-- Top-Right Layer Toggles -->
       <aside class="hud-top-right">
-        <button id="btn-toggle-map" class="chip active" title="开关 2D 平面图 (快捷键 M)">
+        <button id="btn-toggle-names" class="chip active" title="开关 3D 桌面姓名牌">
+          👤 姓名牌
+        </button>
+        <button id="btn-toggle-map" class="chip active" title="开关 2D 座位平面图 (快捷键 M)">
           🗺 平面图
         </button>
         <button id="btn-toggle-outlines" class="chip active" title="开关日系手绘描边">
           ✎ 描边
         </button>
         <button id="btn-toggle-ceiling" class="chip" title="开关天花板与吊牌">
-          ▤ 天花板/吊牌
+          ▤ 吊顶
         </button>
         <button id="btn-toggle-windows" class="chip" title="开关前景幕墙与百叶窗">
-          ▥ 前景幕墙
-        </button>
-        <button id="btn-toggle-pins" class="chip active" title="开关场景地标提示">
-          ◎ 地标
+          ▥ 幕墙
         </button>
         <button id="btn-reset" class="chip" title="重置视角">
           ↺ 重置
@@ -51,11 +92,11 @@
       </aside>
 
       <!-- Interactive 2D Architectural Floorplan Panel -->
-      <section id="floorplan-panel" class="floorplan-panel" aria-label="办公室 2D 平面图">
+      <section id="floorplan-panel" class="floorplan-panel" aria-label="办公室 2D 座位平面图">
         <div class="fp-header">
           <div>
-            <div class="fp-title">🗺 办公室平面图</div>
-            <div class="fp-sub">主区 6排×5位 + 北区 2组3×2 · 点图瞬移</div>
+            <div class="fp-title">🗺 诺亚方舟 2D 座位图</div>
+            <div class="fp-sub">点任意姓名直达 3D 工位 · 右上角可放大</div>
           </div>
           <div class="fp-actions">
             <button id="btn-fp-expand" class="fp-icon-btn" title="放大 / 缩小平面图">⤢</button>
@@ -64,10 +105,15 @@
         </div>
         <div id="floorplan-body" class="fp-body"></div>
         <div class="fp-legend">
-          <span><i class="dot dot-desk"></i>工位(5/排)</span>
-          <span><i class="dot dot-me"></i>我的工位</span>
-          <span><i class="dot dot-plant"></i>绿萝矮柜</span>
-          <span><i class="dot dot-cam"></i>当前位置</span>
+          <span><i class="dot" style="background:#8c4a12"></i>产品负责人</span>
+          <span><i class="dot" style="background:#f7d674"></i>产品</span>
+          <span><i class="dot" style="background:#126b5c"></i>项目</span>
+          <span><i class="dot" style="background:#ffffff"></i>后端</span>
+          <span><i class="dot" style="background:#dce9fa"></i>测试</span>
+          <span><i class="dot" style="background:#5a3d99"></i>前端负责人</span>
+          <span><i class="dot" style="background:#eae0fa"></i>前端</span>
+          <span><i class="dot" style="background:#dbf2e3"></i>实习生</span>
+          <span><i class="dot" style="background:#eef1f5;border-style:dashed"></i>机动</span>
         </div>
       </section>
 
@@ -88,20 +134,21 @@
         <button class="spot-btn" data-spot="hangbaole">🚩 夯爆了门</button>
         <button class="spot-btn" data-spot="pantry">☕ 茶水间</button>
         <button class="spot-btn" data-spot="honor">🏆 HONOR墙</button>
-        <button class="spot-btn" data-spot="mydesk">💻 我的工位</button>
+        <button class="spot-btn" data-spot="mydesk">💻 D05 王威</button>
         <button class="spot-btn" data-spot="corridor">🪴 绿萝长廊</button>
         <button class="spot-btn" data-spot="wuhan">🏢 武汉会议室</button>
         <button class="spot-btn" data-spot="tvcorner">📺 东北角TV</button>
       </nav>
 
-      <!-- Floating 3D Landmark Labels Container -->
+      <!-- Floating 3D Seat Nameplates & Landmark Pins -->
+      <div id="seats-3d-layer" class="pins-layer"></div>
       <div id="pins-layer" class="pins-layer"></div>
 
       <!-- Loading Overlay -->
       <div id="loader" class="loader">
         <div class="loader-card">
           <div class="loader-cube"></div>
-          <div class="loader-title">正在加载办公室 3D 模型…</div>
+          <div class="loader-title">正在加载诺亚方舟 3D 办公室…</div>
           <div class="loader-bar"><div id="loader-fill" class="loader-fill"></div></div>
         </div>
       </div>

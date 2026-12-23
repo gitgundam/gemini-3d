@@ -2,19 +2,16 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createFloorplan } from './floorplan.js';
+import { ALL_SEATS, GROUPS_META, ROW_YS, SEAT_MAP } from './seatingData.js';
 
 /**
  * Coordinate note (glTF Y-up export from Blender Z-up):
  *   Blender (X, Y, Z) -> Three.js (X, Z, -Y)
- * So:
- *   Three.x = Blender X  (West = -3..0, Corridor = 0..2.4, Desks = 2.6..8.6, East window = 9.4)
- *   Three.y = Blender Z  (Floor = 0, Eye height = 1.58, Ceiling = 3.15)
- *   Three.z = -Blender Y (South "夯爆了" = 0, Pantry = -0.5..-5.2, Row1 = -7.6, Row2/UserDesk = -10.2, North = -23.0)
  */
 const B2T = (bx, by, bz) => new THREE.Vector3(bx, bz, -by);
 
 // ---------------------------------------------------------------------------
-// 1. Renderer, Scene & Dual Cameras (True Ortho Diorama + Eye-Level Walk-In)
+// 1. Renderer, Scene & Dual Cameras
 // ---------------------------------------------------------------------------
 const canvas = document.getElementById('scene-canvas');
 const renderer = new THREE.WebGLRenderer({
@@ -27,90 +24,105 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.NoToneMapping; // Crisp authentic pixel-art colors like Image #1!
+renderer.toneMapping = THREE.NoToneMapping;
 
 const scene = new THREE.Scene();
 const BG_ISO = new THREE.Color(0xf4f5f7);
 const BG_WALK = new THREE.Color(0xdfe8f0);
 scene.background = BG_ISO.clone();
 
-// Isometric Orthographic Camera (exact Image #1 architectural diorama projection!)
-const frustumSize = 21.5;
+const frustumSize = 24.5;
 const aspect = window.innerWidth / window.innerHeight;
 const orthoCam = new THREE.OrthographicCamera(
   (-frustumSize * aspect) / 2,
   (frustumSize * aspect) / 2,
   frustumSize / 2,
   -frustumSize / 2,
-  -80,
-  160
+  -90,
+  180
 );
-orthoCam.position.copy(B2T(26.8, -7.8, 21.5));
+orthoCam.position.copy(B2T(29.0, -8.5, 23.0));
 
-// First-Person Walk-In Perspective Camera
-const walkCam = new THREE.PerspectiveCamera(62, aspect, 0.08, 120);
-walkCam.position.copy(B2T(1.25, 7.0, 1.58));
+const walkCam = new THREE.PerspectiveCamera(62, aspect, 0.08, 140);
+walkCam.position.copy(B2T(1.25, 7.2, 1.58));
 
 let activeCamera = orthoCam;
-let mode = 'iso'; // 'iso' | 'walk'
+let mode = 'iso';
 
-// Smooth OrbitControls for Diorama Mode
 const orbit = new OrbitControls(orthoCam, canvas);
 orbit.enableDamping = true;
 orbit.dampingFactor = 0.08;
-orbit.target.copy(B2T(4.2, 12.6, 0.7));
+orbit.target.copy(B2T(4.2, 14.4, 0.7));
 orbit.minZoom = 0.45;
-orbit.maxZoom = 4.6;
+orbit.maxZoom = 5.0;
 orbit.maxPolarAngle = Math.PI * 0.485;
 orbit.minPolarAngle = 0.15;
 orbit.update();
 
 // ---------------------------------------------------------------------------
-// 2. Studio & Interior Lighting (Warm Pastel Soft Shadows like Image #1!)
+// 2. Lighting & Selected Seat 3D Pulsing Beacon
 // ---------------------------------------------------------------------------
 const hemiLight = new THREE.HemisphereLight(0xfffdf8, 0xcbd3df, 1.05);
 scene.add(hemiLight);
 
 const sunLight = new THREE.DirectionalLight(0xfff7ea, 1.25);
-sunLight.position.copy(B2T(22, -6, 28));
+sunLight.position.copy(B2T(24, -6, 30));
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
-sunLight.shadow.camera.left = -20;
-sunLight.shadow.camera.right = 20;
-sunLight.shadow.camera.top = 20;
-sunLight.shadow.camera.bottom = -20;
+sunLight.shadow.camera.left = -24;
+sunLight.shadow.camera.right = 24;
+sunLight.shadow.camera.top = 24;
+sunLight.shadow.camera.bottom = -24;
 sunLight.shadow.camera.near = 2;
-sunLight.shadow.camera.far = 70;
+sunLight.shadow.camera.far = 80;
 sunLight.shadow.bias = -0.0005;
 sunLight.shadow.normalBias = 0.025;
-sunLight.target.position.copy(B2T(4.0, 11.5, 0.0));
+sunLight.target.position.copy(B2T(4.0, 14.0, 0.0));
 scene.add(sunLight);
 scene.add(sunLight.target);
 
-// Subtle cool opposite bounce fill so back faces stay crisp & legible
 const fillLight = new THREE.DirectionalLight(0xdce8fa, 0.42);
-fillLight.position.copy(B2T(-16, 26, 14));
+fillLight.position.copy(B2T(-16, 30, 14));
 scene.add(fillLight);
 
-// Soft interior fill lights (boosted in Walk-In Mode when ceiling is ON!)
 const interiorLightsGroup = new THREE.Group();
 for (const [bx, by] of [
   [4.5, 3.0],
-  [1.3, 9.0],
-  [5.5, 10.2],
-  [1.3, 15.0],
-  [5.5, 15.4],
-  [4.0, 21.0],
-  [-1.5, 21.3],
+  [1.3, 10.0],
+  [5.5, 11.0],
+  [1.3, 17.0],
+  [5.5, 17.5],
+  [5.5, 23.5],
+  [4.0, 26.5],
+  [-1.5, 27.0],
 ]) {
-  const pl = new THREE.PointLight(0xfffaf0, 0.0, 12, 1.4);
+  const pl = new THREE.PointLight(0xfffaf0, 0.0, 13, 1.4);
   pl.position.copy(B2T(bx, by, 2.65));
   interiorLightsGroup.add(pl);
 }
 scene.add(interiorLightsGroup);
 
+// 3D Pulsing Highlight Beacon for Selected Teammate Seat
+const beaconGroup = new THREE.Group();
+beaconGroup.visible = false;
+const beaconRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.42, 0.58, 24),
+  new THREE.MeshBasicMaterial({ color: 0xe11d48, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+);
+beaconRing.rotation.x = -Math.PI / 2;
+beaconRing.position.y = 0.78;
+beaconGroup.add(beaconRing);
+
+const beaconPillar = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8),
+  new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.55 })
+);
+beaconPillar.position.y = 1.48;
+beaconGroup.add(beaconPillar);
+scene.add(beaconGroup);
+
 // ---------------------------------------------------------------------------
-// 3. Load Blender GLB + Apply Pixel-Art Nearest Filter & Crisp Ink Outlines!
+// 3. Load Blender GLB + Nearest-Neighbor Pixel Art & Ink Outlines
 // ---------------------------------------------------------------------------
 const namedGroups = {};
 const outlineLines = [];
@@ -120,12 +132,15 @@ const walkableFloors = [];
 let showOutlines = true;
 let showCeiling = false;
 let showFrontWindows = false;
-let showPins = true;
+let showNameplates = true;
+let showFloorplan = true;
+let selectedSeatId = null;
+let activeGroupCode = '';
 
 const inkLineMaterial = new THREE.LineBasicMaterial({
   color: 0x22252f,
   transparent: true,
-  opacity: 0.78,
+  opacity: 0.76,
 });
 
 const loaderEl = document.getElementById('loader');
@@ -138,7 +153,6 @@ gltfLoader.load(
     const root = gltf.scene;
     scene.add(root);
 
-    // Grab semantic groups exported from Blender
     for (const gName of [
       'ArchitectureGroup',
       'CutawayFrontGroup',
@@ -154,13 +168,11 @@ gltfLoader.load(
       if (found) namedGroups[gName] = found;
     }
 
-    // Collect characters for gentle idle living animation
     if (namedGroups.CharactersGroup) {
       for (const child of namedGroups.CharactersGroup.children) {
         animatedChars.push({
           obj: child,
           baseY: child.position.y,
-          baseRotZ: child.rotation.z,
           baseRotY: child.rotation.y,
           phase: Math.random() * Math.PI * 2,
           isWalker: child.name.includes('Walk'),
@@ -170,7 +182,6 @@ gltfLoader.load(
       }
     }
 
-    // Traverse meshes: enforce CRISP nearest-neighbor pixel art + add Image #1 ink outlines!
     root.traverse((node) => {
       if (!node.isMesh) return;
 
@@ -180,7 +191,6 @@ gltfLoader.load(
 
       for (const mat of mats) {
         if (!mat) continue;
-        // Force razor-sharp nearest-neighbor pixel art on every texture!
         for (const mapKey of ['map', 'emissiveMap', 'alphaMap']) {
           const tex = mat[mapKey];
           if (tex) {
@@ -191,14 +201,8 @@ gltfLoader.load(
             tex.needsUpdate = true;
           }
         }
-
-        // Tactile illustrated matte finish (zero shiny plastic glare)
-        if (typeof mat.roughness === 'number') {
-          mat.roughness = Math.max(mat.roughness, 0.85);
-        }
-        if (typeof mat.metalness === 'number') {
-          mat.metalness = Math.min(mat.metalness, 0.08);
-        }
+        if (typeof mat.roughness === 'number') mat.roughness = Math.max(mat.roughness, 0.85);
+        if (typeof mat.metalness === 'number') mat.metalness = Math.min(mat.metalness, 0.08);
 
         const mName = mat.name || '';
         if (mName.includes('Pennant')) {
@@ -218,18 +222,14 @@ gltfLoader.load(
         }
       }
 
-      // Shadows
       const nName = node.name || '';
       const isFloor = nName.startsWith('Floor_') || nName.startsWith('Plinth_');
       node.receiveShadow = true;
-      node.castShadow = !isFloor && !isTransparentOrGlass && !nName.startsWith('Ceiling_') && !nName.startsWith('Decal_');
+      node.castShadow =
+        !isFloor && !isTransparentOrGlass && !nName.startsWith('Ceiling_') && !nName.startsWith('Decal_');
 
-      if (nName.startsWith('Floor_')) {
-        walkableFloors.push(node);
-      }
+      if (nName.startsWith('Floor_')) walkableFloors.push(node);
 
-      // Crisp Image #1 Architectural Ink Outlines via EdgesGeometry!
-      // Skip tiny casters, decals, glass panes, LED strips, and foliage leaves (keep outlines crisp, not noisy!)
       const skipOutline =
         isTransparentOrGlass ||
         isEmissiveOnly ||
@@ -252,28 +252,26 @@ gltfLoader.load(
       }
     });
 
-    // Apply initial Diorama layer state
     applyLayerVisibility();
+    handleInitialUrlQuery();
 
-    // Hide loader completely
     loaderFill.style.width = '100%';
     setTimeout(() => {
       loaderEl.classList.add('fade-out');
       setTimeout(() => {
         loaderEl.style.display = 'none';
         window.__DIORAMA_READY__ = true;
-      }, 380);
+      }, 360);
     }, 120);
   },
   (evt) => {
     if (evt.total > 0) {
-      const pct = Math.min(95, Math.round((evt.loaded / evt.total) * 100));
-      loaderFill.style.width = `${pct}%`;
+      loaderFill.style.width = `${Math.min(95, Math.round((evt.loaded / evt.total) * 100))}%`;
     }
   },
   (err) => {
     console.error('Failed to load office_diorama.glb:', err);
-    document.querySelector('.loader-title').textContent = '模型加载失败，请检查控制台';
+    document.querySelector('.loader-title').textContent = '模型加载失败，请刷新重试';
   }
 );
 
@@ -283,36 +281,33 @@ function applyLayerVisibility() {
   if (namedGroups.CutawayFrontGroup) namedGroups.CutawayFrontGroup.visible = showFrontWindows;
   for (const l of outlineLines) l.visible = showOutlines;
 
-  // Adjust lighting smoothly when ceiling is on vs off
   const interiorPower = showCeiling ? 1.55 : 0.0;
-  for (const pl of interiorLightsGroup.children) {
-    pl.intensity = interiorPower;
-  }
+  for (const pl of interiorLightsGroup.children) pl.intensity = interiorPower;
   hemiLight.intensity = showCeiling ? 1.25 : 1.05;
 
-  // Sync UI chip active states
+  document.getElementById('btn-toggle-names').classList.toggle('active', showNameplates);
   document.getElementById('btn-toggle-outlines').classList.toggle('active', showOutlines);
   document.getElementById('btn-toggle-ceiling').classList.toggle('active', showCeiling);
   document.getElementById('btn-toggle-windows').classList.toggle('active', showFrontWindows);
-  document.getElementById('btn-toggle-pins').classList.toggle('active', showPins);
-  document.getElementById('pins-layer').classList.toggle('hidden', !showPins || mode === 'walk');
+  document.getElementById('seats-3d-layer').classList.toggle('hidden', !showNameplates);
+  document.getElementById('pins-layer').classList.toggle('hidden', mode === 'walk');
 }
 
 // ---------------------------------------------------------------------------
-// 4. Landmark Pins & Quick-Jump Camera Bookmarks (Diorama + Walk-In!)
+// 4. Landmark Bookmarks & 3D Floating Seat Nameplates
 // ---------------------------------------------------------------------------
 const SPOTS = {
   overview: {
     label: '全景微缩',
     preferredMode: 'iso',
-    isoPos: B2T(26.8, -7.8, 21.5),
-    isoTarget: B2T(4.2, 12.6, 0.7),
-    isoZoom: 0.94,
+    isoPos: B2T(29.0, -8.5, 23.0),
+    isoTarget: B2T(4.2, 14.4, 0.7),
+    isoZoom: 0.96,
     walkPos: B2T(1.3, 6.8, 1.58),
-    walkLook: B2T(1.8, 16.0, 1.45),
+    walkLook: B2T(1.8, 18.0, 1.45),
   },
   hangbaole: {
-    label: '🚩 夯爆了门 & 躺平同事',
+    label: '🚩 夯爆了门',
     pinPos: B2T(2.5, 0.9, 2.35),
     preferredMode: 'walk',
     isoPos: B2T(15.0, -4.5, 10.5),
@@ -332,58 +327,56 @@ const SPOTS = {
     walkLook: B2T(2.4, 3.4, 1.25),
   },
   honor: {
-    label: '🏆 HONOR 25项软著',
+    label: '🏆 HONOR墙',
     pinPos: B2T(0.2, 8.8, 2.65),
     preferredMode: 'walk',
     isoPos: B2T(14.5, 1.0, 11.0),
     isoTarget: B2T(1.6, 8.6, 1.3),
     isoZoom: 2.3,
     walkPos: B2T(2.0, 6.7, 1.56),
-    walkLook: B2T(0.0, 9.2, 1.50),
+    walkLook: B2T(0.0, 9.2, 1.5),
   },
   mydesk: {
-    label: '💻 我的工位',
-    pinPos: B2T(8.70, 9.9, 1.65),
+    label: '💻 D05 王威',
     preferredMode: 'walk',
-    isoPos: B2T(17.5, 2.0, 9.0),
-    isoTarget: B2T(8.70, 9.8, 0.9),
+    isoPos: B2T(17.5, 9.2, 9.0),
+    isoTarget: B2T(8.7, 16.8, 0.9),
     isoZoom: 3.1,
-    walkPos: B2T(8.40, 8.78, 1.54),
-    walkLook: B2T(8.75, 9.95, 0.92),
+    walkPos: B2T(8.4, 15.65, 1.54),
+    walkLook: B2T(8.75, 16.9, 0.92),
   },
   corridor: {
-    label: '🪴 绿萝矮柜长廊',
-    pinPos: B2T(2.56, 14.0, 1.65),
+    label: '🪴 绿萝长廊',
     preferredMode: 'walk',
-    isoPos: B2T(18.0, 2.0, 13.0),
-    isoTarget: B2T(2.2, 13.5, 1.0),
-    isoZoom: 1.7,
+    isoPos: B2T(19.0, 3.0, 14.0),
+    isoTarget: B2T(2.2, 15.5, 1.0),
+    isoZoom: 1.5,
     walkPos: B2T(1.25, 7.6, 1.58),
-    walkLook: B2T(1.8, 18.5, 1.45),
+    walkLook: B2T(1.8, 22.0, 1.45),
   },
   wuhan: {
     label: '🏢 武汉会议室',
-    pinPos: B2T(-1.4, 23.9, 2.6),
+    pinPos: B2T(-1.4, 27.0, 2.6),
     preferredMode: 'walk',
-    isoPos: B2T(12.5, 13.6, 11.5),
-    isoTarget: B2T(0.8, 23.6, 1.0),
+    isoPos: B2T(12.5, 16.5, 11.5),
+    isoTarget: B2T(0.8, 26.8, 1.0),
     isoZoom: 2.1,
-    walkPos: B2T(1.4, 21.4, 1.58),
-    walkLook: B2T(-0.6, 24.1, 1.45),
+    walkPos: B2T(1.4, 24.4, 1.58),
+    walkLook: B2T(-0.6, 27.2, 1.45),
   },
   tvcorner: {
     label: '📺 东北角 TV',
-    pinPos: B2T(9.25, 24.6, 2.2),
+    pinPos: B2T(9.25, 27.6, 2.2),
     preferredMode: 'walk',
-    isoPos: B2T(18.5, 14.6, 10.5),
-    isoTarget: B2T(8.2, 23.8, 1.1),
+    isoPos: B2T(18.5, 17.5, 10.5),
+    isoTarget: B2T(8.2, 26.9, 1.1),
     isoZoom: 2.2,
-    walkPos: B2T(6.6, 21.9, 1.58),
-    walkLook: B2T(9.25, 24.8, 1.38),
+    walkPos: B2T(6.6, 24.8, 1.58),
+    walkLook: B2T(9.25, 27.8, 1.38),
   },
 };
 
-// Create 3D Pin DOM elements
+// Landmark 3D Pins
 const pinsLayer = document.getElementById('pins-layer');
 const pinEntries = [];
 for (const [key, spot] of Object.entries(SPOTS)) {
@@ -396,10 +389,236 @@ for (const [key, spot] of Object.entries(SPOTS)) {
   pinEntries.push({ el, worldPos: spot.pinPos, key });
 }
 
-// Smooth camera transition tween
+// 3D Seat Nameplates (All 60 seats + 6 Group Headers!)
+const seats3dLayer = document.getElementById('seats-3d-layer');
+const seat3dEntries = [];
+const group3dEntries = [];
+
+for (const grp of GROUPS_META) {
+  const el = document.createElement('button');
+  el.className = 'group-3d-tag';
+  el.textContent = `${grp.code} ${grp.name}`;
+  el.addEventListener('click', () => setGroupFilter(activeGroupCode === grp.code ? '' : grp.code));
+  seats3dLayer.appendChild(el);
+  group3dEntries.push({ el, grp, worldPos: B2T(2.15, ROW_YS[grp.rowIdx], 1.52) });
+}
+
+for (const seat of ALL_SEATS) {
+  const el = document.createElement('button');
+  el.className = 'seat-3d-tag';
+  el.textContent = seat.isFlex ? seat.id : seat.name;
+  el.style.background = seat.roleMeta.bg;
+  el.style.color = seat.roleMeta.text;
+  el.style.borderColor = seat.roleMeta.border;
+  if (seat.roleMeta.dashed) el.style.borderStyle = 'dashed';
+  el.title = `${seat.id} ${seat.name} · ${seat.roleMeta.label} (${seat.groupCode} ${seat.groupName})`;
+  el.addEventListener('click', () => selectSeat(seat, false));
+  seats3dLayer.appendChild(el);
+  seat3dEntries.push({
+    el,
+    seat,
+    worldPos: B2T(seat.bx, seat.by, 1.32),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 5. Seat Selection, Search, Group Filter & URL Sharing
+// ---------------------------------------------------------------------------
+const seatCard = document.getElementById('seat-card');
+const scCode = document.getElementById('sc-code');
+const scRole = document.getElementById('sc-role');
+const scName = document.getElementById('sc-name');
+const scGroup = document.getElementById('sc-group');
+const btnScVisit = document.getElementById('btn-sc-visit');
+const btnScShare = document.getElementById('btn-sc-share');
+
+function selectSeat(seat, enterWalk = false) {
+  selectedSeatId = seat.id;
+
+  // Position 3D pulsing beacon right on the seat!
+  beaconGroup.position.copy(B2T(seat.bx, seat.by, 0.0));
+  beaconGroup.visible = true;
+
+  // Update detail card
+  scCode.textContent = seat.id;
+  scRole.textContent = seat.roleMeta.label;
+  scRole.style.background = seat.roleMeta.bg;
+  scRole.style.color = seat.roleMeta.text;
+  scRole.style.borderColor = seat.roleMeta.border;
+  scName.textContent = seat.isFlex ? `${seat.id} 机动位` : seat.name;
+  const sideLabel = seat.side === 'S' ? '南侧' : '北侧';
+  scGroup.textContent = `${seat.groupCode} 组 · ${seat.groupName} · ${sideLabel}第 ${seat.slotIdx + 1} 席`;
+  seatCard.classList.remove('hidden');
+
+  // Update URL quietly so user can share or bookmark
+  const url = new URL(window.location.href);
+  url.searchParams.set('seat', seat.id);
+  window.history.replaceState({}, '', url.toString());
+
+  syncSeatHighlightUI();
+
+  if (enterWalk || mode === 'walk') {
+    setMode('walk');
+    const standY = seat.side === 'S' ? seat.rowY - 1.55 : seat.rowY + 1.55;
+    const fromPos = B2T(seat.bx - 0.25, standY, 1.52);
+    const lookPos = B2T(seat.bx, seat.by, 0.95);
+    glideWalkCamera(fromPos, lookPos);
+  } else {
+    // Focus smoothly in Isometric Diorama Mode!
+    const target = B2T(seat.bx, seat.by, 0.85);
+    const offset = new THREE.Vector3(10.5, 9.5, 8.5);
+    startTween({
+      type: 'iso',
+      fromPos: orthoCam.position.clone(),
+      toPos: target.clone().add(offset),
+      fromTarget: orbit.target.clone(),
+      toTarget: target,
+      fromZoom: orthoCam.zoom,
+      toZoom: 2.55,
+      duration: 620,
+    });
+  }
+}
+
+function clearSeatSelection() {
+  selectedSeatId = null;
+  beaconGroup.visible = false;
+  seatCard.classList.add('hidden');
+  syncSeatHighlightUI();
+}
+
+function setGroupFilter(groupCode) {
+  activeGroupCode = groupCode;
+  document.querySelectorAll('.gpill').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.group === groupCode);
+  });
+  syncSeatHighlightUI();
+
+  if (groupCode && mode === 'iso') {
+    const grp = GROUPS_META.find((g) => g.code === groupCode);
+    if (grp) {
+      const target = B2T(6.0, ROW_YS[grp.rowIdx], 0.8);
+      const offset = new THREE.Vector3(14.0, 12.0, 10.0);
+      startTween({
+        type: 'iso',
+        fromPos: orthoCam.position.clone(),
+        toPos: target.clone().add(offset),
+        fromTarget: orbit.target.clone(),
+        toTarget: target,
+        fromZoom: orthoCam.zoom,
+        toZoom: 1.85,
+        duration: 550,
+      });
+    }
+  }
+}
+
+function syncSeatHighlightUI() {
+  for (const entry of seat3dEntries) {
+    const isSel = entry.seat.id === selectedSeatId;
+    const inGrp = !activeGroupCode || entry.seat.groupCode === activeGroupCode;
+    entry.el.classList.toggle('selected', isSel);
+    entry.el.classList.toggle('dimmed', !inGrp && !isSel);
+  }
+  floorplan.setSelection(selectedSeatId, activeGroupCode);
+}
+
+document.getElementById('btn-sc-close').addEventListener('click', clearSeatSelection);
+btnScVisit.addEventListener('click', () => {
+  const seat = SEAT_MAP.get(selectedSeatId);
+  if (seat) selectSeat(seat, true);
+});
+btnScShare.addEventListener('click', async () => {
+  const seat = SEAT_MAP.get(selectedSeatId);
+  if (!seat) return;
+  const shareUrl = `${window.location.origin}${window.location.pathname}?seat=${seat.id}`;
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    btnScShare.textContent = '✅ 已复制链接';
+    setTimeout(() => (btnScShare.textContent = '🔗 复制工位链接'), 1800);
+  } catch {
+    prompt('复制工位链接发到群里：', shareUrl);
+  }
+});
+
+// Search box wiring
+const searchInput = document.getElementById('seat-search');
+const searchResults = document.getElementById('search-results');
+const btnSearchClear = document.getElementById('btn-search-clear');
+
+function renderSearchResults(q) {
+  const kw = q.trim().toLowerCase();
+  btnSearchClear.classList.toggle('hidden', !kw);
+  if (!kw) {
+    searchResults.classList.add('hidden');
+    searchResults.innerHTML = '';
+    return;
+  }
+  const matches = ALL_SEATS.filter(
+    (s) =>
+      s.name.toLowerCase().includes(kw) ||
+      s.id.toLowerCase().includes(kw) ||
+      s.roleMeta.label.includes(kw) ||
+      s.roleMeta.short.includes(kw) ||
+      s.groupName.includes(kw)
+  ).slice(0, 12);
+
+  if (matches.length === 0) {
+    searchResults.innerHTML = `<div class="sr-meta" style="padding:4px 6px;">没找到“${kw}”，试试输入姓名或工位号如 D05</div>`;
+  } else {
+    searchResults.innerHTML = '';
+    for (const s of matches) {
+      const btn = document.createElement('button');
+      btn.className = 'sr-item';
+      btn.innerHTML = `
+        <span class="sr-left">
+          <span class="sr-code" style="background:${s.roleMeta.bg};color:${s.roleMeta.text};border-color:${s.roleMeta.border}">${s.id}</span>
+          <span>${s.isFlex ? '机动位' : s.name}</span>
+        </span>
+        <span class="sr-meta">${s.groupCode}·${s.roleMeta.short}</span>
+      `;
+      btn.addEventListener('click', () => {
+        selectSeat(s, false);
+        searchResults.classList.add('hidden');
+      });
+      searchResults.appendChild(btn);
+    }
+  }
+  searchResults.classList.remove('hidden');
+}
+
+searchInput.addEventListener('input', (e) => renderSearchResults(e.target.value));
+searchInput.addEventListener('focus', () => {
+  if (searchInput.value.trim()) renderSearchResults(searchInput.value);
+});
+btnSearchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  renderSearchResults('');
+  clearSeatSelection();
+});
+document.querySelectorAll('.gpill').forEach((btn) => {
+  btn.addEventListener('click', () => setGroupFilter(btn.dataset.group));
+});
+
+function handleInitialUrlQuery() {
+  const params = new URLSearchParams(window.location.search);
+  const seatParam = params.get('seat')?.toUpperCase();
+  const nameParam = params.get('name');
+  let found = seatParam ? SEAT_MAP.get(seatParam) : null;
+  if (!found && nameParam) {
+    found = ALL_SEATS.find((s) => s.name === nameParam);
+  }
+  if (found) {
+    setTimeout(() => selectSeat(found, false), 400);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 6. Camera Tween, Modes & First-Person Walk-In Controller
+// ---------------------------------------------------------------------------
 let tween = null;
 function startTween(config) {
-  tween = { start: performance.now(), duration: config.duration || 650, ...config };
+  tween = { start: performance.now(), duration: config.duration || 620, ...config };
 }
 
 function setMode(newMode) {
@@ -427,32 +646,44 @@ function setMode(newMode) {
   applyLayerVisibility();
 }
 
-// ---------------------------------------------------------------------------
-// 5. First-Person Walk-In Controller (WASD + Mouse Drag Look + Click-to-Walk!)
-// ---------------------------------------------------------------------------
-let walkYaw = 0; // Radians around Y (0 = looking -Z / Blender +Y North!)
+let walkYaw = 0;
 let walkPitch = -0.06;
 const EYE_HEIGHT = 1.56;
 const keysPressed = new Set();
 let walkMoveTarget = null;
-
-function setWalkLookAt(fromPos, targetPos) {
-  walkCam.position.copy(fromPos);
-  const dir = new THREE.Vector3().subVectors(targetPos, fromPos).normalize();
-  walkYaw = Math.atan2(-dir.x, -dir.z);
-  walkPitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.85, 0.85));
-  applyWalkOrientation();
-}
 
 function applyWalkOrientation() {
   const euler = new THREE.Euler(walkPitch, walkYaw, 0, 'YXZ');
   walkCam.quaternion.setFromEuler(euler);
 }
 
-// Initialize walk camera facing down the corridor
-setWalkLookAt(SPOTS.overview.walkPos, SPOTS.overview.walkLook);
+function glideWalkCamera(toPos, lookTarget) {
+  const startPos = walkCam.position.clone();
+  const startYaw = walkYaw;
+  const startPitch = walkPitch;
+  const dir = new THREE.Vector3().subVectors(lookTarget, toPos).normalize();
+  let targetYaw = Math.atan2(-dir.x, -dir.z);
+  let diff = ((targetYaw - startYaw + Math.PI) % (2 * Math.PI)) - Math.PI;
+  if (diff < -Math.PI) diff += 2 * Math.PI;
+  targetYaw = startYaw + diff;
+  const targetPitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.85, 0.85));
 
-// Drag-to-look & click-to-walk on canvas
+  startTween({
+    type: 'walk',
+    fromPos: startPos,
+    toPos: toPos.clone(),
+    fromYaw: startYaw,
+    toYaw: targetYaw,
+    fromPitch: startPitch,
+    toPitch: targetPitch,
+    duration: 600,
+  });
+}
+
+// Init walk camera
+walkCam.position.copy(SPOTS.overview.walkPos);
+applyWalkOrientation();
+
 let isDragging = false;
 let dragMoved = 0;
 let lastPointerX = 0;
@@ -475,7 +706,6 @@ window.addEventListener('pointermove', (e) => {
   lastPointerX = e.clientX;
   lastPointerY = e.clientY;
   dragMoved += Math.abs(dx) + Math.abs(dy);
-
   walkYaw -= dx * 0.0042;
   walkPitch = THREE.MathUtils.clamp(walkPitch - dy * 0.0036, -1.15, 0.95);
   applyWalkOrientation();
@@ -484,7 +714,6 @@ window.addEventListener('pointermove', (e) => {
 window.addEventListener('pointerup', (e) => {
   if (mode !== 'walk') return;
   if (isDragging && dragMoved < 6 && walkableFloors.length > 0) {
-    // Short click on floor -> smoothly walk there!
     const rect = canvas.getBoundingClientRect();
     pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -499,8 +728,14 @@ window.addEventListener('pointerup', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
+  if (document.activeElement === searchInput) return;
   if (e.code === 'Escape' && mode === 'walk') {
     setMode('iso');
+    return;
+  }
+  if (e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    showFloorplan = !showFloorplan;
+    syncFloorplanUI();
     return;
   }
   keysPressed.add(e.code);
@@ -508,27 +743,19 @@ window.addEventListener('keydown', (e) => {
     walkMoveTarget = null;
   }
 });
-
-window.addEventListener('keyup', (e) => {
-  keysPressed.delete(e.code);
-});
+window.addEventListener('keyup', (e) => keysPressed.delete(e.code));
 
 function clampWalkPosition(pos) {
-  // Keep user cleanly inside the office interior boundaries!
-  // Blender Y = -pos.z, Blender X = pos.x
-  const by = THREE.MathUtils.clamp(-pos.z, 0.55, 25.05);
+  const by = THREE.MathUtils.clamp(-pos.z, 0.55, 28.15);
   let minBx = 0.35;
-  if (by < 5.3) {
-    minBx = 2.95; // Pantry counter boundary in South Bay
-  } else if (by > 22.3) {
-    minBx = -2.65; // Can step right into Wuhan Conference Room!
-  }
+  if (by < 5.3) minBx = 2.95;
+  else if (by > 25.4) minBx = -2.65;
   const bx = THREE.MathUtils.clamp(pos.x, minBx, 9.75);
   return new THREE.Vector3(bx, EYE_HEIGHT, -by);
 }
 
 // ---------------------------------------------------------------------------
-// 6. Spot Navigation & UI Wiring
+// 7. Spot Navigation, 2D Floorplan & UI Controls
 // ---------------------------------------------------------------------------
 function highlightSpot(spotKey) {
   document.querySelectorAll('.spot-btn').forEach((btn) => {
@@ -537,18 +764,25 @@ function highlightSpot(spotKey) {
 }
 
 function jumpToSpot(spotKey, keepCurrentMode = true) {
+  if (spotKey === 'mydesk') {
+    highlightSpot('mydesk');
+    const owner = SEAT_MAP.get('D05');
+    if (owner) selectSeat(owner, mode === 'walk' || !keepCurrentMode);
+    return;
+  }
   const spot = SPOTS[spotKey];
   if (!spot) return;
   highlightSpot(spotKey);
 
   if (spotKey === 'overview') {
     setMode('iso');
+    clearSeatSelection();
+    setGroupFilter('');
   } else if (!keepCurrentMode && spot.preferredMode) {
     setMode(spot.preferredMode);
   }
 
   walkMoveTarget = null;
-
   if (mode === 'iso') {
     startTween({
       type: 'iso',
@@ -560,37 +794,19 @@ function jumpToSpot(spotKey, keepCurrentMode = true) {
       toZoom: spot.isoZoom,
     });
   } else {
-    const startPos = walkCam.position.clone();
-    const startYaw = walkYaw;
-    const startPitch = walkPitch;
-    const dir = new THREE.Vector3().subVectors(spot.walkLook, spot.walkPos).normalize();
-    let targetYaw = Math.atan2(-dir.x, -dir.z);
-    // Shortest angular path
-    let diff = ((targetYaw - startYaw + Math.PI) % (2 * Math.PI)) - Math.PI;
-    if (diff < -Math.PI) diff += 2 * Math.PI;
-    targetYaw = startYaw + diff;
-    const targetPitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.85, 0.85));
-
-    startTween({
-      type: 'walk',
-      fromPos: startPos,
-      toPos: spot.walkPos.clone(),
-      fromYaw: startYaw,
-      toYaw: targetYaw,
-      fromPitch: startPitch,
-      toPitch: targetPitch,
-      duration: 620,
-    });
+    glideWalkCamera(spot.walkPos, spot.walkLook);
   }
 }
 
 document.getElementById('btn-mode-iso').addEventListener('click', () => setMode('iso'));
 document.getElementById('btn-mode-walk').addEventListener('click', () => {
   setMode('walk');
-  // Smoothly position inside corridor facing the office if just entering
   jumpToSpot('corridor', true);
 });
-
+document.getElementById('btn-toggle-names').addEventListener('click', () => {
+  showNameplates = !showNameplates;
+  applyLayerVisibility();
+});
 document.getElementById('btn-toggle-outlines').addEventListener('click', () => {
   showOutlines = !showOutlines;
   applyLayerVisibility();
@@ -603,24 +819,22 @@ document.getElementById('btn-toggle-windows').addEventListener('click', () => {
   showFrontWindows = !showFrontWindows;
   applyLayerVisibility();
 });
-document.getElementById('btn-toggle-pins').addEventListener('click', () => {
-  showPins = !showPins;
-  applyLayerVisibility();
-});
 document.getElementById('btn-reset').addEventListener('click', () => jumpToSpot('overview', false));
 
-// Interactive 2D Floorplan setup
+document.querySelectorAll('.spot-btn').forEach((btn) => {
+  btn.addEventListener('click', () => jumpToSpot(btn.dataset.spot, true));
+});
+
+// 2D Floorplan panel wiring
 const fpPanel = document.getElementById('floorplan-panel');
 const btnToggleMap = document.getElementById('btn-toggle-map');
 const btnFpExpand = document.getElementById('btn-fp-expand');
 const btnFpClose = document.getElementById('btn-fp-close');
-let showFloorplan = true;
 
 function syncFloorplanUI() {
   fpPanel.classList.toggle('hidden', !showFloorplan);
   btnToggleMap.classList.toggle('active', showFloorplan);
 }
-
 btnToggleMap.addEventListener('click', () => {
   showFloorplan = !showFloorplan;
   syncFloorplanUI();
@@ -635,15 +849,15 @@ btnFpExpand.addEventListener('click', () => {
   btnFpExpand.textContent = expanded ? '⤡' : '⤢';
 });
 
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-    showFloorplan = !showFloorplan;
-    syncFloorplanUI();
-  }
-});
-
 const floorplan = createFloorplan({
   container: document.getElementById('floorplan-body'),
+  onSelectSeat: (seat) => {
+    if (fpPanel.classList.contains('expanded')) {
+      fpPanel.classList.remove('expanded');
+      btnFpExpand.textContent = '⤢';
+    }
+    selectSeat(seat, false);
+  },
   onJumpSpot: (spotKey) => {
     if (fpPanel.classList.contains('expanded')) {
       fpPanel.classList.remove('expanded');
@@ -685,15 +899,6 @@ const floorplan = createFloorplan({
   },
 });
 
-document.querySelectorAll('.spot-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const key = btn.dataset.spot;
-    // Overview always returns to iso; other spots stay in current mode (or enter walk if already in walk, zoom in iso if in iso!)
-    jumpToSpot(key, true);
-  });
-});
-
-// Resize handler
 window.addEventListener('resize', () => {
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -709,7 +914,7 @@ window.addEventListener('resize', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 7. Main Render Loop (Smooth Movement, Subtle Living Animations, 3D Pins)
+// 8. Main Render Loop
 // ---------------------------------------------------------------------------
 const clock = new THREE.Clock();
 const tmpProj = new THREE.Vector3();
@@ -721,7 +926,6 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
 
-  // 1) Camera tweening
   if (tween) {
     const t = Math.min(1, (performance.now() - tween.start) / tween.duration);
     const ease = 1 - Math.pow(1 - t, 3);
@@ -739,12 +943,10 @@ function animate() {
     if (t >= 1) tween = null;
   }
 
-  // 2) First-person walking movement
   if (mode === 'walk' && !tween) {
     const speed = keysPressed.has('ShiftLeft') || keysPressed.has('ShiftRight') ? 4.8 : 3.0;
     forwardVec.set(-Math.sin(walkYaw), 0, -Math.cos(walkYaw)).normalize();
     rightVec.set(Math.cos(walkYaw), 0, -Math.sin(walkYaw)).normalize();
-
     const deltaMove = new THREE.Vector3();
     if (keysPressed.has('KeyW') || keysPressed.has('ArrowUp')) deltaMove.add(forwardVec);
     if (keysPressed.has('KeyS') || keysPressed.has('ArrowDown')) deltaMove.sub(forwardVec);
@@ -758,9 +960,8 @@ function animate() {
       const toTarget = new THREE.Vector3().subVectors(walkMoveTarget, walkCam.position);
       toTarget.y = 0;
       const dist = toTarget.length();
-      if (dist < 0.08) {
-        walkMoveTarget = null;
-      } else {
+      if (dist < 0.08) walkMoveTarget = null;
+      else {
         toTarget.normalize().multiplyScalar(Math.min(dist, 3.8 * dt));
         walkCam.position.copy(clampWalkPosition(walkCam.position.clone().add(toTarget)));
       }
@@ -769,25 +970,28 @@ function animate() {
     orbit.update();
   }
 
-  // 3) Subtle living diorama character animations!
+  // Living character animations + pulsing beacon
   for (const ch of animatedChars) {
     if (ch.isWalker) {
-      // Gentle stroll bob along corridor
       ch.obj.position.y = ch.baseY + Math.abs(Math.sin(elapsed * 4.5 + ch.phase)) * 0.035;
       ch.obj.position.z = ch.baseZ + Math.sin(elapsed * 0.45 + ch.phase) * 1.4;
     } else if (ch.isRecliner) {
-      // Cozy gentle chair sway while scrolling phone!
       ch.obj.rotation.y = ch.baseRotY + Math.sin(elapsed * 1.2) * 0.05;
     } else {
-      // Subtle typing / breathing bob
       ch.obj.position.y = ch.baseY + Math.sin(elapsed * 3.0 + ch.phase) * 0.008;
     }
   }
 
-  // 4) Project 3D Landmark Pins (Diorama Mode)
-  if (mode === 'iso' && showPins) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+  if (beaconGroup.visible) {
+    const s = 1 + Math.sin(elapsed * 5.0) * 0.14;
+    beaconRing.scale.set(s, s, 1);
+  }
+
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+
+  // Project Landmark Pins
+  if (mode === 'iso') {
     for (const pin of pinEntries) {
       tmpProj.copy(pin.worldPos).project(orthoCam);
       const sx = (tmpProj.x * 0.5 + 0.5) * w;
@@ -799,18 +1003,45 @@ function animate() {
     }
   }
 
-  // 5) Sync 2D Floorplan live camera marker!
+  // Project 3D Seat Nameplates & Group Headers
+  if (showNameplates) {
+    const cam = activeCamera;
+    for (const gEntry of group3dEntries) {
+      tmpProj.copy(gEntry.worldPos).project(cam);
+      const inFront = tmpProj.z >= -1 && tmpProj.z <= 1;
+      const sx = (tmpProj.x * 0.5 + 0.5) * w;
+      const sy = (-tmpProj.y * 0.5 + 0.5) * h;
+      const visible = inFront && sx > 30 && sx < w - 30 && sy > 56 && sy < h - 66;
+      gEntry.el.style.display = visible ? 'block' : 'none';
+      gEntry.el.style.left = `${sx}px`;
+      gEntry.el.style.top = `${sy}px`;
+    }
+    for (const sEntry of seat3dEntries) {
+      // In walk-in mode, only show nameplates within 9.5m so distant labels don't clutter view
+      if (mode === 'walk') {
+        const d = cam.position.distanceTo(sEntry.worldPos);
+        if (d > 9.5) {
+          sEntry.el.style.display = 'none';
+          continue;
+        }
+      }
+      tmpProj.copy(sEntry.worldPos).project(cam);
+      const inFront = tmpProj.z >= -1 && tmpProj.z <= 1;
+      const sx = (tmpProj.x * 0.5 + 0.5) * w;
+      const sy = (-tmpProj.y * 0.5 + 0.5) * h;
+      const visible = inFront && sx > 20 && sx < w - 20 && sy > 56 && sy < h - 66;
+      sEntry.el.style.display = visible ? 'block' : 'none';
+      sEntry.el.style.left = `${sx}px`;
+      sEntry.el.style.top = `${sy}px`;
+    }
+  }
+
+  // Update 2D Floorplan live camera marker
   if (showFloorplan) {
     if (mode === 'walk') {
-      const bx = walkCam.position.x;
-      const by = -walkCam.position.z;
-      const dirX = -Math.sin(walkYaw);
-      const dirY = Math.cos(walkYaw);
-      floorplan.updateMarker(bx, by, dirX, dirY, true);
+      floorplan.updateMarker(walkCam.position.x, -walkCam.position.z, -Math.sin(walkYaw), Math.cos(walkYaw), true);
     } else {
-      const bx = orbit.target.x;
-      const by = -orbit.target.z;
-      floorplan.updateMarker(bx, by, 0, 1, false);
+      floorplan.updateMarker(orbit.target.x, -orbit.target.z, 0, 1, false);
     }
   }
 
@@ -818,21 +1049,3 @@ function animate() {
 }
 
 animate();
-
-// Expose tiny debug hook for automated visual QA screenshots
-window.__DIORAMA__ = {
-  setMode,
-  jumpToSpot,
-  toggleOutlines: () => { showOutlines = !showOutlines; applyLayerVisibility(); },
-  setView: (pos, target, zoom) => {
-    setMode('iso');
-    tween = null;
-    orthoCam.position.set(...pos);
-    orbit.target.set(...target);
-    if (zoom) {
-      orthoCam.zoom = zoom;
-      orthoCam.updateProjectionMatrix();
-    }
-    orbit.update();
-  },
-};
