@@ -35,6 +35,7 @@ export const GROUPS_META = [
     code: 'A',
     name: '瞿栋组',
     rowIdx: 0,
+    locationHint: '最南侧第 1 排 · 紧邻运维区与茶水间',
     seats: [
       ['A01', '程喜文', 'qa'],
       ['A02', '丁叶霞', 'qa'],
@@ -52,6 +53,7 @@ export const GROUPS_META = [
     code: 'B',
     name: '许杰组',
     rowIdx: 1,
+    locationHint: '南侧第 2 排 · 正对 HONOR 25项软著墙',
     seats: [
       ['B01', '郭振宇', 'fe'],
       ['B02', '尉胡龙', 'backend'],
@@ -69,6 +71,7 @@ export const GROUPS_META = [
     code: 'C',
     name: '坤敏组',
     rowIdx: 2,
+    locationHint: '中南段第 3 排 · 正对木饰面墙',
     seats: [
       ['C01', '机动', 'flex'],
       ['C02', '敖冲', 'qa'],
@@ -86,6 +89,7 @@ export const GROUPS_META = [
     code: 'D',
     name: '金磊组',
     rowIdx: 3,
+    locationHint: '正中第 4 排 · 绿萝长廊中段（带金奖牌矮柜）',
     seats: [
       ['D01', '张争', 'backend'],
       ['D02', '薛丽佳', 'qa'],
@@ -103,6 +107,7 @@ export const GROUPS_META = [
     code: 'E',
     name: '周宇组',
     rowIdx: 4,
+    locationHint: '中北段第 5 排 · 靠近西侧玻璃中门',
     seats: [
       ['E01', '杜海洋', 'qa'],
       ['E02', '林浩', 'qa'],
@@ -120,6 +125,7 @@ export const GROUPS_META = [
     code: 'F',
     name: '文强组',
     rowIdx: 5,
+    locationHint: '最北侧第 6 排 · 紧邻领导玻璃办公室与北区',
     seats: [
       ['F01', '沈佳玲', 'qa'],
       ['F02', '王万通', 'qa'],

@@ -121,6 +121,37 @@ beaconPillar.position.y = 1.48;
 beaconGroup.add(beaconPillar);
 scene.add(beaconGroup);
 
+// 3D Glowing Row Highlight Pad & Border Frame (lights up entire row when clicking A~F!)
+const rowHighlight3d = new THREE.Group();
+rowHighlight3d.visible = false;
+const rowPadMat = new THREE.MeshBasicMaterial({
+  color: 0xe11d48,
+  transparent: true,
+  opacity: 0.16,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+});
+const rowPad = new THREE.Mesh(new THREE.PlaneGeometry(7.55, 2.75), rowPadMat);
+rowPad.rotation.x = -Math.PI / 2;
+rowPad.position.y = 0.035;
+rowHighlight3d.add(rowPad);
+
+// Crisp thick glowing border around the whole row (plant cabinet + 5x2 desks!)
+const bw = 7.55;
+const bd = 2.75;
+const bt = 0.14;
+const borderMat = new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.88 });
+const bN = new THREE.Mesh(new THREE.BoxGeometry(bw + bt, 0.06, bt), borderMat);
+bN.position.set(0, 0.05, -bd / 2);
+const bS = new THREE.Mesh(new THREE.BoxGeometry(bw + bt, 0.06, bt), borderMat);
+bS.position.set(0, 0.05, bd / 2);
+const bW = new THREE.Mesh(new THREE.BoxGeometry(bt, 0.06, bd), borderMat);
+bW.position.set(-bw / 2, 0.05, 0);
+const bE = new THREE.Mesh(new THREE.BoxGeometry(bt, 0.06, bd), borderMat);
+bE.position.set(bw / 2, 0.05, 0);
+rowHighlight3d.add(bN, bS, bW, bE);
+scene.add(rowHighlight3d);
+
 // ---------------------------------------------------------------------------
 // 3. Load Blender GLB + Nearest-Neighbor Pixel Art & Ink Outlines
 // ---------------------------------------------------------------------------
@@ -432,8 +463,22 @@ const scGroup = document.getElementById('sc-group');
 const btnScVisit = document.getElementById('btn-sc-visit');
 const btnScShare = document.getElementById('btn-sc-share');
 
+const groupCard = document.getElementById('group-card');
+const gcCode = document.getElementById('gc-code');
+const gcTitle = document.getElementById('gc-title');
+const gcCount = document.getElementById('gc-count');
+const gcLoc = document.getElementById('gc-loc');
+const gcMembers = document.getElementById('gc-members');
+
+document.getElementById('btn-gc-close').addEventListener('click', () => setGroupFilter(''));
+
 function selectSeat(seat, enterWalk = false) {
   selectedSeatId = seat.id;
+  groupCard.classList.add('hidden');
+
+  // Also keep that seat's row subtly highlighted so spatial context stays crystal clear!
+  rowHighlight3d.position.copy(B2T(5.95, seat.rowY, 0.0));
+  rowHighlight3d.visible = true;
 
   // Position 3D pulsing beacon right on the seat!
   beaconGroup.position.copy(B2T(seat.bx, seat.by, 0.0));
@@ -484,21 +529,62 @@ function clearSeatSelection() {
   selectedSeatId = null;
   beaconGroup.visible = false;
   seatCard.classList.add('hidden');
+  if (activeGroupCode) {
+    const grp = GROUPS_META.find((g) => g.code === activeGroupCode);
+    if (grp) {
+      rowHighlight3d.position.copy(B2T(5.95, ROW_YS[grp.rowIdx], 0.0));
+      rowHighlight3d.visible = true;
+      groupCard.classList.remove('hidden');
+    }
+  } else {
+    rowHighlight3d.visible = false;
+  }
   syncSeatHighlightUI();
 }
 
 function setGroupFilter(groupCode) {
   activeGroupCode = groupCode;
+  selectedSeatId = null;
+  beaconGroup.visible = false;
+  seatCard.classList.add('hidden');
+
   document.querySelectorAll('.gpill').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.group === groupCode);
   });
-  syncSeatHighlightUI();
 
-  if (groupCode && mode === 'iso') {
-    const grp = GROUPS_META.find((g) => g.code === groupCode);
-    if (grp) {
-      const target = B2T(6.0, ROW_YS[grp.rowIdx], 0.8);
-      const offset = new THREE.Vector3(14.0, 12.0, 10.0);
+  const grp = groupCode ? GROUPS_META.find((g) => g.code === groupCode) : null;
+  if (grp) {
+    const ry = ROW_YS[grp.rowIdx];
+    // Light up the ENTIRE row in 3D!
+    rowHighlight3d.position.copy(B2T(5.95, ry, 0.0));
+    rowHighlight3d.visible = true;
+
+    // Populate Group Quick Roster Card (shows position in office + clickable members!)
+    const assignedCount = grp.seats.filter(([, , r]) => r !== 'flex').length;
+    gcCode.textContent = `${grp.code} 组`;
+    gcTitle.textContent = grp.name;
+    gcCount.textContent = `${assignedCount}/10 人`;
+    gcLoc.textContent = grp.locationHint;
+    gcMembers.innerHTML = '';
+    for (const [sid] of grp.seats) {
+      const sObj = SEAT_MAP.get(sid);
+      if (!sObj) continue;
+      const b = document.createElement('button');
+      b.className = 'gc-member-btn';
+      b.style.background = sObj.roleMeta.bg;
+      b.style.color = sObj.roleMeta.text;
+      b.style.borderColor = sObj.roleMeta.border;
+      if (sObj.roleMeta.dashed) b.style.borderStyle = 'dashed';
+      b.innerHTML = `<span>${sObj.isFlex ? '机动' : sObj.name}</span><span class="gc-m-id">${sObj.id}</span>`;
+      b.addEventListener('click', () => selectSeat(sObj, false));
+      gcMembers.appendChild(b);
+    }
+    groupCard.classList.remove('hidden');
+
+    // Smart medium-wide framing in Diorama Mode so you see BOTH the highlighted row AND surrounding office context!
+    if (mode === 'iso') {
+      const target = B2T(5.2, ry, 0.75);
+      const offset = new THREE.Vector3(24.0, 19.5, 19.0);
       startTween({
         type: 'iso',
         fromPos: orthoCam.position.clone(),
@@ -506,18 +592,32 @@ function setGroupFilter(groupCode) {
         fromTarget: orbit.target.clone(),
         toTarget: target,
         fromZoom: orthoCam.zoom,
-        toZoom: 1.85,
-        duration: 550,
+        toZoom: 1.48,
+        duration: 580,
       });
+    } else {
+      // In Walk-In Mode, step to corridor facing that group's row!
+      glideWalkCamera(B2T(1.35, ry - 0.6, 1.58), B2T(6.5, ry, 1.05));
     }
+  } else {
+    rowHighlight3d.visible = false;
+    groupCard.classList.add('hidden');
   }
+
+  syncSeatHighlightUI();
 }
 
 function syncSeatHighlightUI() {
+  for (const gEntry of group3dEntries) {
+    const isAct = gEntry.grp.code === activeGroupCode;
+    gEntry.el.classList.toggle('active', isAct);
+    gEntry.el.classList.toggle('dimmed', Boolean(activeGroupCode) && !isAct);
+  }
   for (const entry of seat3dEntries) {
     const isSel = entry.seat.id === selectedSeatId;
     const inGrp = !activeGroupCode || entry.seat.groupCode === activeGroupCode;
     entry.el.classList.toggle('selected', isSel);
+    entry.el.classList.toggle('row-active', Boolean(activeGroupCode) && inGrp && !isSel);
     entry.el.classList.toggle('dimmed', !inGrp && !isSel);
   }
   floorplan.setSelection(selectedSeatId, activeGroupCode);
@@ -985,6 +1085,12 @@ function animate() {
   if (beaconGroup.visible) {
     const s = 1 + Math.sin(elapsed * 5.0) * 0.14;
     beaconRing.scale.set(s, s, 1);
+  }
+
+  if (rowHighlight3d.visible) {
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 4.2);
+    rowPadMat.opacity = 0.12 + pulse * 0.12;
+    borderMat.opacity = 0.70 + pulse * 0.28;
   }
 
   const w = window.innerWidth;

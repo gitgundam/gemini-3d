@@ -141,20 +141,33 @@ export function createFloorplan({ container, onTeleport, onJumpSpot, onSelectSea
   rectWorld(furnGroup, 6.70, 26.98, 7.90, 27.62, { fill: '#ffffff', stroke: '#252832', 'stroke-width': 1 });
   rectWorld(furnGroup, 8.50, 27.85, 9.98, 28.10, { fill: '#252832', rx: 1 });
 
-  // 5) Main 6 Rows (A..F): Plant Cabinets + Group Headers + 60 Interactive Role-Colored Seats!
+  // 5) Main 6 Rows (A..F): Row Highlight Halos + Plant Cabinets + Group Headers + 60 Interactive Seats!
+  const rowHighlightGroup = svgEl('g', { 'pointer-events': 'none' }, svg);
+  const rowHighlightNodes = new Map();
+  const groupBadgeNodes = new Map();
   const seatsGroup = svgEl('g', { class: 'fp-seats' }, svg);
   const seatNodes = new Map();
 
   for (const grp of GROUPS_META) {
     const ry = ROW_YS[grp.rowIdx];
+    // Glowing row highlight halo (hidden unless this group is active!)
+    const halo = rectWorld(rowHighlightGroup, 0.20, ry - 1.18, 9.65, ry + 1.18, {
+      fill: 'rgba(225, 29, 72, 0.12)',
+      stroke: '#e11d48',
+      'stroke-width': 2.4,
+      rx: 5,
+      opacity: 0,
+    });
+    rowHighlightNodes.set(grp.code, halo);
+
     // White low cabinet + 3 green pothos dots
     rectWorld(seatsGroup, 2.32, ry - 0.78, 2.80, ry + 0.78, { fill: '#ffffff', stroke: '#252832', 'stroke-width': 1.1 });
     for (const po of [-0.46, 0, 0.46]) {
       svgEl('circle', { cx: wx(2.56), cy: wy(ry + po), r: 3.0, fill: '#4fa346' }, seatsGroup);
     }
-    // Group Badge on corridor side (e.g., "A 瞿栋")
+    // Group Badge on corridor side (e.g., "A 瞿栋组")
     const badgeG = svgEl('g', { 'pointer-events': 'none' }, seatsGroup);
-    rectWorld(badgeG, 0.35, ry - 0.50, 2.15, ry + 0.50, {
+    const badgeRect = rectWorld(badgeG, 0.35, ry - 0.50, 2.15, ry + 0.50, {
       fill: '#252832',
       rx: 3,
     });
@@ -163,6 +176,7 @@ export function createFloorplan({ container, onTeleport, onJumpSpot, onSelectSea
       'font-size': '7.6',
       'font-weight': '800',
     });
+    groupBadgeNodes.set(grp.code, badgeRect);
 
     // Desk frame & teal center divider
     rectWorld(seatsGroup, 2.85, ry - 0.78, 9.35, ry + 0.78, {
@@ -280,10 +294,16 @@ export function createFloorplan({ container, onTeleport, onJumpSpot, onSelectSea
   }
 
   function setSelection(selectedSeatId, activeGroupCode) {
+    for (const [code, halo] of rowHighlightNodes.entries()) {
+      const isAct = code === activeGroupCode;
+      halo.setAttribute('opacity', isAct ? '1' : '0');
+      const bRect = groupBadgeNodes.get(code);
+      if (bRect) bRect.setAttribute('fill', isAct ? '#e11d48' : '#252832');
+    }
     for (const [id, { g, rEl, seat }] of seatNodes.entries()) {
       const isSelected = id === selectedSeatId;
       const inGroup = !activeGroupCode || seat.groupCode === activeGroupCode;
-      g.style.opacity = inGroup || isSelected ? '1' : '0.26';
+      g.style.opacity = inGroup || isSelected ? '1' : '0.24';
       rEl.setAttribute('stroke', isSelected ? '#e11d48' : seat.isOwner ? '#d94b3d' : seat.roleMeta.border);
       rEl.setAttribute('stroke-width', isSelected ? '2.6' : seat.isOwner ? '1.6' : '0.9');
     }
