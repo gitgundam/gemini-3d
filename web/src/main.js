@@ -11,6 +11,20 @@ import { createPaintballGame } from './paintball.js';
  */
 const B2T = (bx, by, bz) => new THREE.Vector3(bx, bz, -by);
 
+// Lock iPadOS / iOS Safari native page pinch-zoom & double-tap zoom so ONLY the 3D model zooms!
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+}
+document.addEventListener(
+  'touchmove',
+  (e) => {
+    if (e.touches.length > 1 || (typeof e.scale === 'number' && e.scale !== 1)) {
+      e.preventDefault();
+    }
+  },
+  { passive: false }
+);
+
 // ---------------------------------------------------------------------------
 // 1. Renderer, Scene & Dual Cameras
 // ---------------------------------------------------------------------------
