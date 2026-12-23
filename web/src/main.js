@@ -24,6 +24,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 
@@ -330,6 +331,28 @@ gltfLoader.load(
       }
     }
 
+    // Ensure world matrices are fresh before batch-merging static outlines
+    root.updateMatrixWorld(true);
+    const outlineBuckets = {
+      main: [],
+      ceiling: [],
+      hanging: [],
+      cutaway: [],
+    };
+    const tmpEdgeV = new THREE.Vector3();
+
+    function getOutlineBucket(node) {
+      let cur = node;
+      while (cur && cur !== root) {
+        if (cur === namedGroups.CharactersGroup) return 'dynamic';
+        if (cur === namedGroups.CeilingGroup) return 'ceiling';
+        if (cur === namedGroups.HangingSignsGroup) return 'hanging';
+        if (cur === namedGroups.CutawayFrontGroup) return 'cutaway';
+        cur = cur.parent;
+      }
+      return 'main';
+    }
+
     root.traverse((node) => {
       if (!node.isMesh) return;
 
@@ -393,14 +416,50 @@ gltfLoader.load(
 
       if (!skipOutline && node.geometry) {
         const edgesGeo = new THREE.EdgesGeometry(node.geometry, 28);
-        const line = new THREE.LineSegments(edgesGeo, inkLineMaterial);
-        line.renderOrder = 1;
-        node.add(line);
-        outlineLines.push(line);
+        const bucket = getOutlineBucket(node);
+        if (bucket === 'dynamic') {
+          const line = new THREE.LineSegments(edgesGeo, inkLineMaterial);
+          line.renderOrder = 1;
+          node.add(line);
+          outlineLines.push(line);
+        } else {
+          const posAttr = edgesGeo.attributes.position;
+          const arr = outlineBuckets[bucket];
+          for (let i = 0; i < posAttr.count; i++) {
+            tmpEdgeV.fromBufferAttribute(posAttr, i).applyMatrix4(node.matrixWorld);
+            arr.push(tmpEdgeV.x, tmpEdgeV.y, tmpEdgeV.z);
+          }
+          edgesGeo.dispose();
+        }
       }
     });
 
+    // Build 1 merged LineSegments per static layer (~900 draw calls -> 4!)
+    const bucketParents = {
+      main: root,
+      ceiling: namedGroups.CeilingGroup || root,
+      hanging: namedGroups.HangingSignsGroup || root,
+      cutaway: namedGroups.CutawayFrontGroup || root,
+    };
+    for (const [bKey, arr] of Object.entries(outlineBuckets)) {
+      if (arr.length === 0) continue;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+      const mergedLine = new THREE.LineSegments(geo, inkLineMaterial);
+      mergedLine.renderOrder = 1;
+      mergedLine.frustumCulled = false;
+      const parent = bucketParents[bKey];
+      if (parent !== root) {
+        // Convert world coords into parent local space if parent has a transform
+        const inv = parent.matrixWorld.clone().invert();
+        geo.applyMatrix4(inv);
+      }
+      parent.add(mergedLine);
+      outlineLines.push(mergedLine);
+    }
+
     applyLayerVisibility();
+    renderer.shadowMap.needsUpdate = true;
     handleInitialUrlQuery();
 
     loaderFill.style.width = '100%';
@@ -428,6 +487,7 @@ function applyLayerVisibility() {
   if (namedGroups.HangingSignsGroup) namedGroups.HangingSignsGroup.visible = showCeiling;
   if (namedGroups.CutawayFrontGroup) namedGroups.CutawayFrontGroup.visible = showFrontWindows;
   for (const l of outlineLines) l.visible = showOutlines;
+  renderer.shadowMap.needsUpdate = true;
 
   const interiorPower = showCeiling ? 1.55 : 0.0;
   for (const pl of interiorLightsGroup.children) pl.intensity = interiorPower;
@@ -1334,8 +1394,24 @@ const tmpProj = new THREE.Vector3();
 const forwardVec = new THREE.Vector3();
 const rightVec = new THREE.Vector3();
 
+const fpsBadgeEl = document.getElementById('fps-badge');
+let fpsFrames = 0;
+let fpsLastTime = performance.now();
+let lastCamKey = '';
+
 function animate() {
   requestAnimationFrame(animate);
+  const nowMs = performance.now();
+  fpsFrames++;
+  if (nowMs - fpsLastTime >= 500) {
+    const fps = Math.round((fpsFrames * 1000) / (nowMs - fpsLastTime));
+    if (fpsBadgeEl) {
+      fpsBadgeEl.textContent = `${fps} FPS`;
+      fpsBadgeEl.classList.toggle('high', fps >= 90);
+    }
+    fpsFrames = 0;
+    fpsLastTime = nowMs;
+  }
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.elapsedTime;
 
@@ -1443,49 +1519,60 @@ function animate() {
   const w = window.innerWidth;
   const h = window.innerHeight;
 
-  // Project Landmark Pins
-  if (mode === 'iso') {
-    for (const pin of pinEntries) {
-      tmpProj.copy(pin.worldPos).project(orthoCam);
-      const sx = (tmpProj.x * 0.5 + 0.5) * w;
-      const sy = (-tmpProj.y * 0.5 + 0.5) * h;
-      const onScreen = sx > 40 && sx < w - 40 && sy > 60 && sy < h - 70;
-      pin.el.style.display = onScreen ? 'block' : 'none';
-      pin.el.style.left = `${sx}px`;
-      pin.el.style.top = `${sy}px`;
-    }
-  }
+  // Only re-project 70+ DOM labels when camera / viewport actually moved (zero layout reflow via translate3d!)
+  const cam = activeCamera;
+  const ce = cam.matrixWorldInverse.elements;
+  const pe = cam.projectionMatrix.elements;
+  const camKey = `${mode}|${w}x${h}|${showNameplates}|${ce[0].toFixed(4)},${ce[4].toFixed(4)},${ce[8].toFixed(4)},${ce[12].toFixed(3)},${ce[13].toFixed(3)},${ce[14].toFixed(3)},${pe[0].toFixed(4)}`;
 
-  // Project 3D Seat Nameplates & Group Headers
-  if (showNameplates) {
-    const cam = activeCamera;
-    for (const gEntry of group3dEntries) {
-      tmpProj.copy(gEntry.worldPos).project(cam);
-      const inFront = tmpProj.z >= -1 && tmpProj.z <= 1;
-      const sx = (tmpProj.x * 0.5 + 0.5) * w;
-      const sy = (-tmpProj.y * 0.5 + 0.5) * h;
-      const visible = inFront && sx > 30 && sx < w - 30 && sy > 56 && sy < h - 66;
-      gEntry.el.style.display = visible ? 'block' : 'none';
-      gEntry.el.style.left = `${sx}px`;
-      gEntry.el.style.top = `${sy}px`;
-    }
-    for (const sEntry of seat3dEntries) {
-      // In walk-in mode, only show nameplates within 9.5m so distant labels don't clutter view
-      if (mode === 'walk') {
-        const d = cam.position.distanceTo(sEntry.worldPos);
-        if (d > 9.5) {
-          sEntry.el.style.display = 'none';
-          continue;
+  if (camKey !== lastCamKey) {
+    lastCamKey = camKey;
+
+    // Project Landmark Pins
+    if (mode === 'iso') {
+      for (const pin of pinEntries) {
+        tmpProj.copy(pin.worldPos).project(orthoCam);
+        const sx = (tmpProj.x * 0.5 + 0.5) * w;
+        const sy = (-tmpProj.y * 0.5 + 0.5) * h;
+        const onScreen = sx > 40 && sx < w - 40 && sy > 60 && sy < h - 70;
+        pin.el.style.display = onScreen ? 'block' : 'none';
+        if (onScreen) {
+          pin.el.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) translate(-50%,-100%)`;
         }
       }
-      tmpProj.copy(sEntry.worldPos).project(cam);
-      const inFront = tmpProj.z >= -1 && tmpProj.z <= 1;
-      const sx = (tmpProj.x * 0.5 + 0.5) * w;
-      const sy = (-tmpProj.y * 0.5 + 0.5) * h;
-      const visible = inFront && sx > 20 && sx < w - 20 && sy > 56 && sy < h - 66;
-      sEntry.el.style.display = visible ? 'block' : 'none';
-      sEntry.el.style.left = `${sx}px`;
-      sEntry.el.style.top = `${sy}px`;
+    }
+
+    // Project 3D Seat Nameplates & Group Headers
+    if (showNameplates) {
+      for (const gEntry of group3dEntries) {
+        tmpProj.copy(gEntry.worldPos).project(cam);
+        const inFront = tmpProj.z >= -1 && tmpProj.z <= 1;
+        const sx = (tmpProj.x * 0.5 + 0.5) * w;
+        const sy = (-tmpProj.y * 0.5 + 0.5) * h;
+        const visible = inFront && sx > 30 && sx < w - 30 && sy > 56 && sy < h - 66;
+        gEntry.el.style.display = visible ? 'block' : 'none';
+        if (visible) {
+          gEntry.el.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) translate(-50%,-50%)`;
+        }
+      }
+      for (const sEntry of seat3dEntries) {
+        if (mode === 'walk') {
+          const d = cam.position.distanceTo(sEntry.worldPos);
+          if (d > 9.5) {
+            sEntry.el.style.display = 'none';
+            continue;
+          }
+        }
+        tmpProj.copy(sEntry.worldPos).project(cam);
+        const inFront = tmpProj.z >= -1 && tmpProj.z <= 1;
+        const sx = (tmpProj.x * 0.5 + 0.5) * w;
+        const sy = (-tmpProj.y * 0.5 + 0.5) * h;
+        const visible = inFront && sx > 20 && sx < w - 20 && sy > 56 && sy < h - 66;
+        sEntry.el.style.display = visible ? 'block' : 'none';
+        if (visible) {
+          sEntry.el.style.transform = `translate3d(${sx.toFixed(1)}px,${sy.toFixed(1)}px,0) translate(-50%,-50%)`;
+        }
+      }
     }
   }
 

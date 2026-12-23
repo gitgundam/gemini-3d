@@ -990,7 +990,9 @@ body,
 
 .pin-tag {
   position: absolute;
-  transform: translate(-50%, -100%);
+  left: 0;
+  top: 0;
+  will-change: transform;
   pointer-events: auto;
   background: var(--paper-solid);
   border: 1.5px solid var(--ink);
@@ -1002,7 +1004,7 @@ body,
   color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.12s ease, background 0.12s ease;
+  transition: background 0.12s ease;
 }
 
 .pin-tag::after {
@@ -1021,7 +1023,6 @@ body,
 .pin-tag:hover {
   background: var(--accent);
   color: #fff;
-  transform: translate(-50%, -112%) scale(1.05);
 }
 
 /* Loading Screen */
@@ -1223,6 +1224,31 @@ body,
 .dot-me { background: #d94b3d; }
 .dot-plant { background: #4fa346; }
 .dot-cam { background: #2d66be; }
+
+.fps-badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.fps-badge.high {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+.seat-3d-tag,
+.group-3d-tag {
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
 
 .pins-layer.paintball-passive,
 .pins-layer.paintball-passive * {
