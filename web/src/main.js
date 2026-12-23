@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createFloorplan } from './floorplan.js';
 import { ALL_SEATS, GROUPS_META, ROW_YS, SEAT_MAP } from './seatingData.js';
+import { createPaintballGame } from './paintball.js';
 
 /**
  * Coordinate note (glTF Y-up export from Blender Z-up):
@@ -177,11 +178,13 @@ const inkLineMaterial = new THREE.LineBasicMaterial({
 const loaderEl = document.getElementById('loader');
 const loaderFill = document.getElementById('loader-fill');
 
+let officeRoot = null;
 const gltfLoader = new GLTFLoader();
 gltfLoader.load(
   `${import.meta.env.BASE_URL}office_diorama.glb`,
   (gltf) => {
     const root = gltf.scene;
+    officeRoot = root;
     scene.add(root);
 
     for (const gName of [
@@ -800,7 +803,14 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('pointermove', (e) => {
-  if (mode !== 'walk' || !isDragging) return;
+  if (mode !== 'walk') return;
+  if (document.pointerLockElement === canvas) {
+    walkYaw -= e.movementX * 0.0024;
+    walkPitch = THREE.MathUtils.clamp(walkPitch - e.movementY * 0.0022, -1.15, 0.95);
+    applyWalkOrientation();
+    return;
+  }
+  if (!isDragging) return;
   const dx = e.clientX - lastPointerX;
   const dy = e.clientY - lastPointerY;
   lastPointerX = e.clientX;
@@ -813,7 +823,7 @@ window.addEventListener('pointermove', (e) => {
 
 window.addEventListener('pointerup', (e) => {
   if (mode !== 'walk') return;
-  if (isDragging && dragMoved < 6 && walkableFloors.length > 0) {
+  if (!paintballGame.isActive() && isDragging && dragMoved < 6 && walkableFloors.length > 0) {
     const rect = canvas.getBoundingClientRect();
     pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -829,11 +839,11 @@ window.addEventListener('pointerup', (e) => {
 
 window.addEventListener('keydown', (e) => {
   if (document.activeElement === searchInput) return;
-  if (e.code === 'Escape' && mode === 'walk') {
+  if (e.code === 'Escape' && mode === 'walk' && !paintballGame.isActive()) {
     setMode('iso');
     return;
   }
-  if (e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+  if (e.code === 'KeyM' && !e.metaKey && !e.ctrlKey && !e.altKey && !paintballGame.isActive()) {
     showFloorplan = !showFloorplan;
     syncFloorplanUI();
     return;
@@ -920,6 +930,47 @@ document.getElementById('btn-toggle-windows').addEventListener('click', () => {
   applyLayerVisibility();
 });
 document.getElementById('btn-reset').addEventListener('click', () => jumpToSpot('overview', false));
+
+// Isolated Paintball / Bug-Hunter FPS mode (zero impact on default seating view!)
+const normalHudEls = [
+  document.querySelector('.hud-top-left'),
+  document.querySelector('.hud-top-right'),
+  document.querySelector('.hud-bottom'),
+  document.getElementById('floorplan-panel'),
+  document.getElementById('seat-card'),
+  document.getElementById('group-card'),
+  document.getElementById('walk-hint'),
+];
+
+let savedModeBeforeGame = 'iso';
+let savedFloorplanBeforeGame = true;
+
+const paintballGame = createPaintballGame({
+  scene,
+  camera: walkCam,
+  canvas,
+  getOfficeRoot: () => officeRoot,
+  onEnterGame: () => {
+    savedModeBeforeGame = mode;
+    savedFloorplanBeforeGame = showFloorplan;
+    setMode('walk');
+    glideWalkCamera(B2T(1.3, 8.2, 1.56), B2T(5.5, 16.0, 1.35));
+    for (const el of normalHudEls) if (el) el.classList.add('hidden');
+    document.getElementById('seats-3d-layer').classList.add('hidden');
+    document.getElementById('pins-layer').classList.add('hidden');
+  },
+  onExitGame: () => {
+    document.querySelector('.hud-top-left')?.classList.remove('hidden');
+    document.querySelector('.hud-top-right')?.classList.remove('hidden');
+    document.querySelector('.hud-bottom')?.classList.remove('hidden');
+    showFloorplan = savedFloorplanBeforeGame;
+    syncFloorplanUI();
+    setMode(savedModeBeforeGame);
+    applyLayerVisibility();
+  },
+});
+
+document.getElementById('btn-play-fps').addEventListener('click', () => paintballGame.enter());
 
 document.querySelectorAll('.spot-btn').forEach((btn) => {
   btn.addEventListener('click', () => jumpToSpot(btn.dataset.spot, true));
@@ -1092,6 +1143,8 @@ function animate() {
     rowPadMat.opacity = 0.12 + pulse * 0.12;
     borderMat.opacity = 0.70 + pulse * 0.28;
   }
+
+  paintballGame.update(dt, elapsed);
 
   const w = window.innerWidth;
   const h = window.innerHeight;

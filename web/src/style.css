@@ -476,7 +476,7 @@ body,
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 7px;
-  max-width: 600px;
+  max-width: 680px;
 }
 
 .chip {
@@ -502,6 +502,332 @@ body,
   background: #eaf1fb;
   border-color: var(--accent-blue);
   color: var(--accent-blue);
+}
+
+.chip-play {
+  background: #fff1f2;
+  border-color: #e11d48;
+  color: #be123c;
+}
+
+.chip-play:hover {
+  background: #e11d48;
+  color: #fff;
+}
+
+/* Isolated First-Person Paintball HUD */
+.game-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+}
+
+.gh-topbar {
+  position: fixed;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.gh-stat-box {
+  background: rgba(24, 27, 35, 0.92);
+  color: #fff;
+  border: 2px solid #fff;
+  box-shadow: 2px 2px 0 #14161c;
+  border-radius: 6px;
+  padding: 5px 12px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.gh-tag {
+  font-size: 10px;
+  font-weight: 900;
+  color: #ffd464;
+  letter-spacing: 0.1em;
+}
+
+.gh-val {
+  font-size: 18px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.gh-combo {
+  font-size: 13px;
+  font-weight: 900;
+  color: #4ade80;
+}
+
+.gh-mode-tabs {
+  display: inline-flex;
+  background: rgba(24, 27, 35, 0.9);
+  border: 2px solid #fff;
+  border-radius: 6px;
+  padding: 2px;
+  gap: 3px;
+}
+
+.gh-mbtn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #d1d5db;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.gh-mbtn.active {
+  background: #e11d48;
+  color: #fff;
+}
+
+.gh-right-btns {
+  margin-left: auto;
+  display: flex;
+  gap: 7px;
+}
+
+.gh-btn {
+  appearance: none;
+  background: var(--paper-solid);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  border-radius: 5px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.gh-btn-exit {
+  background: #252832;
+  color: #fff;
+}
+
+.gh-lock-banner {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(24, 27, 35, 0.88);
+  color: #f3f4f6;
+  border: 1.5px solid #ffd464;
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gh-lock-banner b {
+  color: #ffd464;
+}
+
+.gh-crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+}
+
+.gh-crosshair::before,
+.gh-crosshair::after {
+  content: "";
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #111;
+}
+
+.gh-crosshair::before {
+  left: 8px;
+  top: 0;
+  width: 2px;
+  height: 18px;
+}
+
+.gh-crosshair::after {
+  top: 8px;
+  left: 0;
+  width: 18px;
+  height: 2px;
+}
+
+.gh-feed {
+  position: fixed;
+  top: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.gh-feed-item {
+  background: rgba(24, 27, 35, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  border-radius: 5px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  animation: feed-pop 0.18s ease-out;
+}
+
+@keyframes feed-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.gh-viewmodel {
+  position: fixed;
+  right: 48px;
+  bottom: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.06s ease-out;
+}
+
+.vm-barrel {
+  width: 24px;
+  height: 62px;
+  background: #374151;
+  border: 3px solid #111827;
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  box-shadow: inset 4px 0 0 rgba(255, 255, 255, 0.2);
+}
+
+.gh-viewmodel[data-weapon="1"] .vm-barrel { background: #3b82f6; }
+.gh-viewmodel[data-weapon="2"] .vm-barrel { background: #d97706; }
+.gh-viewmodel[data-weapon="3"] .vm-barrel { background: #e11d48; }
+
+.vm-body {
+  background: #1f2937;
+  color: #fff;
+  border: 3px solid #111827;
+  box-shadow: 4px 4px 0 #111827;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.gh-weaponbar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+  background: rgba(24, 27, 35, 0.92);
+  border: 2px solid #fff;
+  border-radius: 8px;
+  padding: 6px;
+}
+
+.gh-wbtn {
+  appearance: none;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: #e5e7eb;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.gh-wbtn b {
+  color: #ffd464;
+  margin-right: 4px;
+}
+
+.gh-wbtn.active {
+  background: #e11d48;
+  color: #fff;
+  border-color: #fff;
+}
+
+.gh-summary {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 18, 26, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.gh-sum-card {
+  width: min(360px, calc(100vw - 32px));
+  background: var(--paper-solid);
+  border: 2.5px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gh-sum-title {
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.gh-sum-score {
+  font-size: 36px;
+  font-weight: 900;
+  color: #e11d48;
+  line-height: 1.1;
+}
+
+.gh-sum-meta {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.gh-sum-board-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  margin-top: 6px;
+  text-align: left;
+}
+
+.gh-sum-board {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #f3f5f8;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.gh-b-row {
+  display: flex;
+  justify-content: space-between;
 }
 
 /* Walk-in Helper Banner */

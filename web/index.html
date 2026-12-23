@@ -101,6 +101,9 @@
         <button id="btn-reset" class="chip" title="重置视角">
           ↺ 重置
         </button>
+        <button id="btn-play-fps" class="chip chip-play" title="进入像素彩弹 / 纸团射击模式（退出自动复原）">
+          🎯 开战
+        </button>
       </aside>
 
       <!-- Interactive 2D Architectural Floorplan Panel -->
@@ -155,6 +158,66 @@
       <!-- Floating 3D Seat Nameplates & Landmark Pins -->
       <div id="seats-3d-layer" class="pins-layer"></div>
       <div id="pins-layer" class="pins-layer"></div>
+
+      <!-- Isolated First-Person Paintball / Bug-Hunter HUD (Hidden by default!) -->
+      <div id="game-hud" class="game-hud hidden">
+        <div class="gh-topbar">
+          <div class="gh-stat-box">
+            <span class="gh-tag">SCORE</span>
+            <span id="gh-score" class="gh-val">0</span>
+            <span id="gh-combo" class="gh-combo"></span>
+          </div>
+          <div class="gh-stat-box gh-timer-box">
+            <span class="gh-tag">TIME</span>
+            <span id="gh-timer" class="gh-val">60s</span>
+          </div>
+          <div class="gh-mode-tabs">
+            <button class="gh-mbtn active" data-gmode="challenge">🔥 60s清Bug</button>
+            <button class="gh-mbtn" data-gmode="sandbox">🎨 自由涂鸦</button>
+          </div>
+          <div class="gh-right-btns">
+            <button id="btn-gh-clean" class="gh-btn" title="快捷键 R">🧹 复原</button>
+            <button id="btn-gh-mute" class="gh-btn">🔊 音效</button>
+            <button id="btn-gh-exit" class="gh-btn gh-btn-exit">✕ 退出回到座位图</button>
+          </div>
+        </div>
+
+        <div id="gh-lock-banner" class="gh-lock-banner">
+          点击画面锁定鼠标瞄准 · <b>WASD</b> 移动 · <b>空格</b> 跳跃 · <b>左键</b> 射击 · <b>1/2/3或滚轮</b> 切武器 · <b>ESC</b> 解锁鼠标
+        </div>
+
+        <div class="gh-crosshair" aria-hidden="true"></div>
+        <div id="gh-feed" class="gh-feed"></div>
+
+        <!-- Pixel Hand/Blaster Viewmodel -->
+        <div id="gh-viewmodel" class="gh-viewmodel" data-weapon="1">
+          <div class="vm-barrel"></div>
+          <div class="vm-body"><span class="vm-label">🎨 彩弹枪</span></div>
+        </div>
+
+        <div class="gh-weaponbar">
+          <button class="gh-wbtn active" data-weapon="1"><b>1</b> 🎨 彩弹枪</button>
+          <button class="gh-wbtn" data-weapon="2"><b>2</b> 🧻 纸团弹弓</button>
+          <button class="gh-wbtn" data-weapon="3"><b>3</b> 💥 需求炸弹</button>
+        </div>
+
+        <!-- Round Summary Modal -->
+        <div id="gh-summary" class="gh-summary hidden">
+          <div class="gh-sum-card">
+            <div class="brand-badge" style="background:#e11d48">本局结算</div>
+            <div id="gh-sum-title" class="gh-sum-title">产研神枪手</div>
+            <div id="gh-sum-score" class="gh-sum-score">1200 分</div>
+            <div id="gh-sum-meta" class="gh-sum-meta">命中 12/15（80%）</div>
+            <div class="gh-sum-board-title">本机历史高分榜</div>
+            <div id="gh-sum-board" class="gh-sum-board"></div>
+            <div class="seat-card-actions" style="margin-top:10px">
+              <button id="btn-gh-retry" class="sc-btn sc-btn-primary">🔥 再来一局</button>
+              <button id="btn-gh-sandbox" class="sc-btn">🎨 自由涂鸦</button>
+              <button id="btn-gh-sum-exit" class="sc-btn">返回座位图</button>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- Loading Overlay -->
       <div id="loader" class="loader">
