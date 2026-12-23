@@ -1224,6 +1224,11 @@ body,
 .dot-plant { background: #4fa346; }
 .dot-cam { background: #2d66be; }
 
+.pins-layer.paintball-passive,
+.pins-layer.paintball-passive * {
+  pointer-events: none !important;
+}
+
 .sc-door-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;

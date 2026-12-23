@@ -1215,10 +1215,13 @@ const paintballGame = createPaintballGame({
     setMode('walk');
     glideWalkCamera(B2T(1.3, 8.2, 1.56), B2T(5.5, 16.0, 1.35));
     for (const el of normalHudEls) if (el) el.classList.add('hidden');
-    document.getElementById('seats-3d-layer').classList.add('hidden');
+    const seatsLayer = document.getElementById('seats-3d-layer');
+    seatsLayer.classList.remove('hidden');
+    seatsLayer.classList.add('paintball-passive');
     document.getElementById('pins-layer').classList.add('hidden');
   },
   onExitGame: () => {
+    document.getElementById('seats-3d-layer')?.classList.remove('paintball-passive');
     document.querySelector('.hud-top-left')?.classList.remove('hidden');
     document.querySelector('.hud-top-right')?.classList.remove('hidden');
     document.querySelector('.hud-bottom')?.classList.remove('hidden');
