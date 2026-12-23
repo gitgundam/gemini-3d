@@ -103,23 +103,38 @@ for (const [bx, by] of [
 }
 scene.add(interiorLightsGroup);
 
-// 3D Pulsing Highlight Beacon for Selected Teammate Seat
+// 3D Floating Green Downward Arrow Beacon for Selected Teammate Seat
 const beaconGroup = new THREE.Group();
 beaconGroup.visible = false;
+
 const beaconRing = new THREE.Mesh(
-  new THREE.RingGeometry(0.42, 0.58, 24),
-  new THREE.MeshBasicMaterial({ color: 0xe11d48, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+  new THREE.RingGeometry(0.42, 0.56, 24),
+  new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
 );
 beaconRing.rotation.x = -Math.PI / 2;
 beaconRing.position.y = 0.78;
 beaconGroup.add(beaconRing);
 
-const beaconPillar = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8),
-  new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.55 })
-);
-beaconPillar.position.y = 1.48;
-beaconGroup.add(beaconPillar);
+const beaconArrow = new THREE.Group();
+const arrowHeadMat = new THREE.MeshLambertMaterial({ color: 0x22c55e, emissive: 0x15803d, emissiveIntensity: 0.45 });
+const arrowShaftMat = new THREE.MeshLambertMaterial({ color: 0x16a34a, emissive: 0x15803d, emissiveIntensity: 0.35 });
+const arrowOutlineMat = new THREE.LineBasicMaterial({ color: 0x0f291a });
+
+const arrowHeadGeo = new THREE.ConeGeometry(0.32, 0.46, 4);
+const arrowHead = new THREE.Mesh(arrowHeadGeo, arrowHeadMat);
+arrowHead.rotation.x = Math.PI;
+arrowHead.rotation.y = Math.PI / 4;
+arrowHead.position.y = 0.23;
+arrowHead.add(new THREE.LineSegments(new THREE.EdgesGeometry(arrowHeadGeo, 20), arrowOutlineMat));
+
+const arrowShaftGeo = new THREE.BoxGeometry(0.20, 0.46, 0.20);
+const arrowShaft = new THREE.Mesh(arrowShaftGeo, arrowShaftMat);
+arrowShaft.position.y = 0.68;
+arrowShaft.add(new THREE.LineSegments(new THREE.EdgesGeometry(arrowShaftGeo, 20), arrowOutlineMat));
+
+beaconArrow.add(arrowHead, arrowShaft);
+beaconArrow.position.y = 1.95;
+beaconGroup.add(beaconArrow);
 scene.add(beaconGroup);
 
 // 3D Glowing Row Highlight Pad & Border Frame (lights up entire row when clicking A~F!)
@@ -196,43 +211,57 @@ function buildSeatWaypoints(seat, doorId = activeDoorId) {
   ];
 }
 
-function update3DRoute(waypoints) {
+function update3DRoute(routes) {
   while (route3dGroup.children.length > 0) route3dGroup.remove(route3dGroup.children[0]);
-  if (!waypoints || waypoints.length < 2) {
+  if (!routes || routes.length === 0) {
     route3dGroup.visible = false;
     return;
   }
-  const segMat = new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.85 });
   const dotMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const startMat = new THREE.MeshBasicMaterial({ color: 0x16a34a });
 
-  // Green start marker at entrance glass door
-  const startDot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), startMat);
-  startDot.position.copy(B2T(waypoints[0][0], waypoints[0][1], 0.05));
-  route3dGroup.add(startDot);
+  // Draw secondary route first, then primary route slightly higher so primary wins on shared aisle
+  for (const r of routes) {
+    const waypoints = r.waypoints;
+    if (!waypoints || waypoints.length < 2) continue;
+    const isPrimary = Boolean(r.primary);
+    const colorHex = isPrimary ? 0x16a34a : 0x0284c7;
+    const barW = isPrimary ? 0.20 : 0.14;
+    const yLift = isPrimary ? 0.052 : 0.042;
+    const segMat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: isPrimary ? 0.92 : 0.72,
+    });
+    const startMat = new THREE.MeshBasicMaterial({ color: colorHex });
 
-  for (let i = 0; i < waypoints.length - 1; i++) {
-    const [x0, y0] = waypoints[i];
-    const [x1, y1] = waypoints[i + 1];
-    const len = Math.hypot(x1 - x0, y1 - y0);
-    if (len < 0.05) continue;
-    const mx = (x0 + x1) * 0.5;
-    const my = (y0 + y1) * 0.5;
-    const isHoriz = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
-    const bar = new THREE.Mesh(
-      new THREE.BoxGeometry(isHoriz ? len + 0.16 : 0.18, 0.05, isHoriz ? 0.18 : len + 0.16),
-      segMat
-    );
-    bar.position.copy(B2T(mx, my, 0.045));
-    route3dGroup.add(bar);
+    // Start marker at each entrance door
+    const startDot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), startMat);
+    startDot.position.copy(B2T(waypoints[0][0], waypoints[0][1], yLift + 0.01));
+    route3dGroup.add(startDot);
 
-    // Stepping chevrons/dots along each segment
-    const steps = Math.max(1, Math.floor(len / 0.85));
-    for (let s = 1; s < steps; s++) {
-      const t = s / steps;
-      const dot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.065, 0.11), dotMat);
-      dot.position.copy(B2T(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 0.055));
-      route3dGroup.add(dot);
+    for (let i = 0; i < waypoints.length - 1; i++) {
+      const [x0, y0] = waypoints[i];
+      const [x1, y1] = waypoints[i + 1];
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      if (len < 0.05) continue;
+      const mx = (x0 + x1) * 0.5;
+      const my = (y0 + y1) * 0.5;
+      const isHoriz = Math.abs(x1 - x0) >= Math.abs(y1 - y0);
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(isHoriz ? len + barW : barW, 0.048, isHoriz ? barW : len + barW),
+        segMat
+      );
+      bar.position.copy(B2T(mx, my, yLift));
+      route3dGroup.add(bar);
+
+      // Stepping dots along each segment
+      const steps = Math.max(1, Math.floor(len / 0.9));
+      for (let s = 1; s < steps; s++) {
+        const t = s / steps;
+        const dot = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.06, 0.10), dotMat);
+        dot.position.copy(B2T(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, yLift + 0.012));
+        route3dGroup.add(dot);
+      }
     }
   }
   route3dGroup.visible = true;
@@ -636,9 +665,13 @@ function buildFoolproofSteps(seat, doorId = activeDoorId) {
 }
 
 function refreshSeatGuideRoute(seat) {
-  const waypoints = buildSeatWaypoints(seat, activeDoorId);
-  update3DRoute(waypoints);
-  floorplan.setRoutePath(waypoints);
+  const otherDoorId = activeDoorId === 'south' ? 'mid' : 'south';
+  const routes = [
+    { doorId: otherDoorId, waypoints: buildSeatWaypoints(seat, otherDoorId), primary: false },
+    { doorId: activeDoorId, waypoints: buildSeatWaypoints(seat, activeDoorId), primary: true },
+  ];
+  update3DRoute(routes);
+  floorplan.setRoutePaths(routes);
 
   btnDoorSouth.classList.toggle('active', activeDoorId === 'south');
   btnDoorMid.classList.toggle('active', activeDoorId === 'mid');
@@ -743,7 +776,7 @@ function clearSeatSelection() {
   guidedWalkPath = null;
   beaconGroup.visible = false;
   update3DRoute(null);
-  floorplan.setRoutePath(null);
+  floorplan.setRoutePaths(null);
   seatCard.classList.add('hidden');
   if (activeGroupCode) {
     const grp = GROUPS_META.find((g) => g.code === activeGroupCode);
@@ -764,7 +797,7 @@ function setGroupFilter(groupCode) {
   guidedWalkPath = null;
   beaconGroup.visible = false;
   update3DRoute(null);
-  floorplan.setRoutePath(null);
+  floorplan.setRoutePaths(null);
   seatCard.classList.add('hidden');
 
   document.querySelectorAll('.gpill').forEach((btn) => {
@@ -1392,6 +1425,8 @@ function animate() {
   if (beaconGroup.visible) {
     const s = 1 + Math.sin(elapsed * 5.0) * 0.14;
     beaconRing.scale.set(s, s, 1);
+    beaconArrow.position.y = 2.02 + Math.sin(elapsed * 4.6) * 0.18;
+    beaconArrow.rotation.y = elapsed * 1.35;
   }
 
   if (rowHighlight3d.visible) {

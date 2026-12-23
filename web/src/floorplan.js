@@ -264,14 +264,30 @@ export function createFloorplan({ container, onTeleport, onJumpSpot, onSelectSea
   const nt = svgEl('text', { x: 24, y: 31, 'text-anchor': 'middle', 'font-size': '7', 'font-weight': '900', fill: '#252832' }, comp);
   nt.textContent = 'N';
 
-  // 7) Guided Route Overlay (Door -> Corridor -> Aisle -> Seat!) & Live Camera Marker
-  const routePathEl = svgEl(
+  // 7) Dual-Door Guided Route Overlays (Both South Door & Mid Door -> Seat!) & Live Camera Marker
+  const routeSecondaryEl = svgEl(
     'polyline',
     {
       points: '',
       fill: 'none',
-      stroke: '#e11d48',
-      'stroke-width': 3.2,
+      stroke: '#0284c7',
+      'stroke-width': 2.4,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'stroke-dasharray': '5 4',
+      class: 'fp-route-line',
+      opacity: 0,
+      'pointer-events': 'none',
+    },
+    svg
+  );
+  const routePrimaryEl = svgEl(
+    'polyline',
+    {
+      points: '',
+      fill: 'none',
+      stroke: '#16a34a',
+      'stroke-width': 3.4,
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
       'stroke-dasharray': '6 4',
@@ -281,9 +297,14 @@ export function createFloorplan({ container, onTeleport, onJumpSpot, onSelectSea
     },
     svg
   );
-  const routeStartDot = svgEl(
+  const routeSecDot = svgEl(
     'circle',
-    { cx: wx(0.25), cy: wy(6.2), r: 4.5, fill: '#16a34a', stroke: '#fff', 'stroke-width': 1.5, opacity: 0, 'pointer-events': 'none' },
+    { cx: wx(0.25), cy: wy(19.0), r: 4.0, fill: '#0284c7', stroke: '#fff', 'stroke-width': 1.4, opacity: 0, 'pointer-events': 'none' },
+    svg
+  );
+  const routePriDot = svgEl(
+    'circle',
+    { cx: wx(0.25), cy: wy(6.2), r: 4.6, fill: '#16a34a', stroke: '#fff', 'stroke-width': 1.6, opacity: 0, 'pointer-events': 'none' },
     svg
   );
 
@@ -334,19 +355,41 @@ export function createFloorplan({ container, onTeleport, onJumpSpot, onSelectSea
     }
   }
 
-  function setRoutePath(waypoints) {
-    if (!waypoints || waypoints.length < 2) {
-      routePathEl.setAttribute('opacity', '0');
-      routeStartDot.setAttribute('opacity', '0');
+  function setRoutePaths(routes) {
+    if (!routes || routes.length === 0) {
+      routePrimaryEl.setAttribute('opacity', '0');
+      routeSecondaryEl.setAttribute('opacity', '0');
+      routePriDot.setAttribute('opacity', '0');
+      routeSecDot.setAttribute('opacity', '0');
       return;
     }
-    const pts = waypoints.map(([bx, by]) => `${wx(bx).toFixed(1)},${wy(by).toFixed(1)}`).join(' ');
-    routePathEl.setAttribute('points', pts);
-    routeStartDot.setAttribute('cx', wx(waypoints[0][0]).toFixed(1));
-    routeStartDot.setAttribute('cy', wy(waypoints[0][1]).toFixed(1));
-    routePathEl.setAttribute('opacity', '1');
-    routeStartDot.setAttribute('opacity', '1');
+    const pri = routes.find((r) => r.primary) || routes[0];
+    const sec = routes.find((r) => !r.primary);
+
+    if (pri && pri.waypoints && pri.waypoints.length >= 2) {
+      const pts = pri.waypoints.map(([bx, by]) => `${wx(bx).toFixed(1)},${wy(by).toFixed(1)}`).join(' ');
+      routePrimaryEl.setAttribute('points', pts);
+      routePriDot.setAttribute('cx', wx(pri.waypoints[0][0]).toFixed(1));
+      routePriDot.setAttribute('cy', wy(pri.waypoints[0][1]).toFixed(1));
+      routePrimaryEl.setAttribute('opacity', '1');
+      routePriDot.setAttribute('opacity', '1');
+    } else {
+      routePrimaryEl.setAttribute('opacity', '0');
+      routePriDot.setAttribute('opacity', '0');
+    }
+
+    if (sec && sec.waypoints && sec.waypoints.length >= 2) {
+      const pts = sec.waypoints.map(([bx, by]) => `${wx(bx).toFixed(1)},${wy(by).toFixed(1)}`).join(' ');
+      routeSecondaryEl.setAttribute('points', pts);
+      routeSecDot.setAttribute('cx', wx(sec.waypoints[0][0]).toFixed(1));
+      routeSecDot.setAttribute('cy', wy(sec.waypoints[0][1]).toFixed(1));
+      routeSecondaryEl.setAttribute('opacity', '0.88');
+      routeSecDot.setAttribute('opacity', '1');
+    } else {
+      routeSecondaryEl.setAttribute('opacity', '0');
+      routeSecDot.setAttribute('opacity', '0');
+    }
   }
 
-  return { updateMarker, setSelection, setRoutePath };
+  return { updateMarker, setSelection, setRoutePaths };
 }
